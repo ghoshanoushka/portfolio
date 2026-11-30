@@ -7,8 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400,0..100,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles.css?v=20261129">
+  <link rel="stylesheet" href="../styles.css?v=20261130w">
+  <style>@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }</style>
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <script>/* Opened from its card on the landing: the page carries on the card's transition (styles.css, data-from-card). (Got ready in the background beforehand, it checks when it's actually shown.) */ (() => { const check = () => { try { const f = JSON.parse(sessionStorage.getItem("fromCard") || "null"), h = document.documentElement; sessionStorage.removeItem("fromCard"); if (f && new URL(f.href).pathname === location.pathname) { h.dataset.fromCard = f.tx; h.style.setProperty("--card-tint", f.tint); h.style.setProperty("--card-deep", f.deep); if (f.from) { h.style.setProperty("--fc-dx", f.from.dx + "px"); h.style.setProperty("--fc-dy", f.from.dy + "px"); h.style.setProperty("--fc-sx", f.from.sx); h.style.setProperty("--fc-sy", f.from.sy); } if (f.vt != null) { window.heroStart = { vt: f.vt, at: f.at }; dispatchEvent(new Event("herostart")); } } } catch {} }; if (document.prerendering) document.addEventListener("prerenderingchange", check, { once: true }); else check(); })();</script>
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,7 +24,7 @@
       <div class="grid-12" style="flex:1">
         <main class="content">
           <article class="case-study fade-in d1">
-            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #4FC1A6 48%, #E6F5F1), #E6F5F1 55%, color-mix(in srgb, #0F5C59 16%, #E6F5F1))"><iframe src="../media/denials/hero.html?light" title="A manager asks why denials jumped; Jordan spots the spike on the dashboard, filters cases to High, reads the comment that explains it, and starts an intervention" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #4FC1A6 48%, #E6F5F1), #E6F5F1 55%, color-mix(in srgb, #0F5C59 16%, #E6F5F1))"><iframe src="../media/denials/hero.html?light&v=2" title="A manager asks why denials jumped; Jordan spots the spike on the dashboard, filters cases to High, reads the comment that explains it, and starts an intervention" loading="lazy" tabindex="-1"></iframe></div>
 
             <div class="project-measure">
               <h1 class="project-title">Redesigning a denials platform so revenue cycle teams go from alert to fix faster</h1>
@@ -32,6 +34,16 @@
                 <div><p class="project-meta-label">Client</p><p class="project-meta-value">A healthcare revenue cycle company</p><p class="project-meta-value">University of Michigan capstone</p></div>
                 <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">September – December 2025</p></div>
                 <div><p class="project-meta-label">Scope</p><p class="project-meta-value">User Research</p><p class="project-meta-value">Product Design</p><p class="project-meta-value">Prototyping</p></div>
+              </div>
+              <!-- The impact up front in the TL;DR, as on Mensio. A capstone that hasn't shipped, so what was delivered, not outcome numbers (same three as Impact & reflection, which the TL;DR then skips). -->
+              <div data-tldr-only class="tldr-impact">
+                <p class="tldr-impact-line">A shorter path from “what spiked?” to “who's fixing it?”, with the dollar impact first.</p>
+                <div class="stats accent">
+                  <div><p class="stat">4</p><p>workflows redesigned, from the dashboard to starting an intervention</p></div>
+                  <div><p class="stat">4</p><p>usability tests: two on the old product, two on our first designs</p></div>
+                  <div><p class="stat">18 mo</p><p>implementation plan handed to the client</p></div>
+                </div>
+                <p class="tldr-impact-note">Delivered to the client in December 2025, ahead of building it</p>
               </div>
               <div class="seg tldr-toggle" role="tablist" aria-label="Story length">
                 <button type="button" role="tab" aria-selected="true" data-tldr-mode="short">TL;DR</button>
@@ -221,7 +233,7 @@
                 <div class="project-content-text"><h2>A shorter path from “what spiked?” to “who's fixing it?”</h2></div>
                 <div class="project-content-text"><p>We handed the client a clickable prototype, marked-up designs with the reasons behind each change, and a final report. For users, the redesign means fewer clicks and a clear next step. For the client and its customers, it means more accurate prioritization and faster work on high-dollar denials.</p></div>
                 <!-- From the team's final deliverables (design proposal and presentation). Nothing shipped, so no outcome numbers. -->
-                <div class="project-content-text">
+                <div data-tldr-hide class="project-content-text">
                   <div class="stats accent">
                     <div><p class="stat">4</p><p>Workflows redesigned: dashboard, cases, case page and intervention</p></div>
                     <div><p class="stat">4</p><p>Usability tests: two on the old product, two on our first designs</p></div>
@@ -244,7 +256,7 @@
       </div>
     </div>
   </div>
-  <script src="../site.js?v=20261121v"></script>
+  <script src="../site.js?v=20261130w"></script>
   <script src="../chat.js?v=20261116u"></script>
 </body>
 </html>

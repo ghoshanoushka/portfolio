@@ -1626,7 +1626,32 @@ footer .links a:hover { color: var(--primary-ink); }
 .lamp-on .tldr-toggle button[aria-selected="true"] { background: #7058CB; }
 /* No transition here: it would replace the element's own (the home cards animate transform) */
 .lamp-on .lit { box-shadow: var(--lx) var(--ly) 36px -4px rgba(0, 0, 0, .6); }
-@media (prefers-reduced-motion: reduce) { .lamp-light, .lamp .chain i, .lamp .bead { transition: none; } }
+/* Switching it (site.js adds these for the length of the move): the tug swings the shade and chain about where
+   the cord holds them; on, the bulb warms up, its light with it; off, the filament doesn't cut out but
+   cools, yellow to an orange ember to nothing. */
+.lamp.swing :is(svg, .chain) { animation: lamp-swing 1.5s cubic-bezier(.3, .6, .4, 1); }
+.lamp svg { transform-origin: 22px 0; }
+.lamp .chain { transform-origin: -15.5px -20px; }
+@keyframes lamp-swing { 18% { transform: rotate(4.5deg); } 42% { transform: rotate(-3deg); } 64% { transform: rotate(1.6deg); } 84% { transform: rotate(-.6deg); } }
+.lamp-going-on .lamp .glass { animation: bulb-on .45s ease-out both; }
+.lamp-going-on .lamp .fil { animation: fil-on .45s ease-out both; }
+.lamp-going-on .lamp-light { animation: light-on .45s ease-out both; }
+@keyframes bulb-on {
+  0% { fill: #eef0f3; stroke: #b8bec8; filter: drop-shadow(0 0 0 rgba(255, 200, 90, 0)) drop-shadow(0 0 0 rgba(255, 186, 72, 0)); }
+  100% { fill: #ffe38a; stroke: #ffd36a; filter: drop-shadow(0 0 5px rgba(255, 200, 90, .95)) drop-shadow(0 0 16px rgba(255, 186, 72, .55)); }
+}
+@keyframes fil-on { 0% { stroke: #b0b6c0; } 40% { stroke: #d4561c; } 100% { stroke: #e59a1f; } }
+@keyframes light-on { from { opacity: 0; } to { opacity: 1; } }
+.lamp-going-off .lamp .glass { animation: bulb-off 1.1s ease-out both; }
+.lamp-going-off .lamp .fil { animation: fil-off 1.1s ease-out both; }
+.lamp-going-off .lamp-light { transition-duration: .9s; }
+@keyframes bulb-off {
+  0% { fill: #ffe38a; stroke: #ffd36a; filter: drop-shadow(0 0 5px rgba(255, 200, 90, .95)) drop-shadow(0 0 16px rgba(255, 186, 72, .55)); }
+  30% { fill: #f9c27a; stroke: #f0a55a; filter: drop-shadow(0 0 4px rgba(240, 140, 60, .7)) drop-shadow(0 0 10px rgba(230, 120, 50, .3)); }
+  100% { fill: #eef0f3; stroke: #b8bec8; filter: drop-shadow(0 0 0 rgba(230, 120, 50, 0)) drop-shadow(0 0 0 rgba(230, 120, 50, 0)); }
+}
+@keyframes fil-off { 0% { stroke: #e59a1f; } 35% { stroke: #d4561c; } 100% { stroke: #b0b6c0; } }
+@media (prefers-reduced-motion: reduce) { .lamp-light, .lamp .chain i, .lamp .bead { transition: none; } .lamp *, .lamp-light { animation: none !important; } }
 /* Phones keep the plain sun/moon switch in the nav: no lamp, no lighting */
 @media (max-width: 640px) {
   .lamp, .lamp-light { display: none; }
@@ -1971,7 +1996,7 @@ html[data-intro] { overflow: hidden; }
 html[data-intro] .intro {
   display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000;
   background: var(--intro-bg); overflow: hidden; cursor: pointer;
-  animation: intro-failsafe 0s 4s forwards;
+  animation: intro-failsafe 0s 6s forwards;
 }
 .intro-word {
   font-family: var(--font-brand); font-weight: 800; font-size: clamp(56px, 12vw, 150px); line-height: 1;
@@ -1980,6 +2005,16 @@ html[data-intro] .intro {
 .intro-word:not(.split) { visibility: hidden; }
 .intro-word span { display: inline-block; opacity: 0; will-change: transform; }
 @keyframes intro-failsafe { to { visibility: hidden; pointer-events: none; } }
+/* the cartoon of me that leans out from behind the name and waves (site.js places it) */
+.intro-peek { position: fixed; z-index: -1; pointer-events: none; opacity: 0; }
+.intro-peek img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-peek-hand { transform-origin: 16.3% 80%; }
+/* her shoulders fade out instead of ending in a straight cut */
+.intro-peek { -webkit-mask-image: linear-gradient(#000 68%, transparent 97%); mask-image: linear-gradient(#000 68%, transparent 97%); }
+/* her box: it ends at the name's baseline and starts inside its last letter, both edges soft */
+.intro-peek-clip { position: fixed; z-index: -1; pointer-events: none; overflow: hidden; --side: #000, #000;
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 var(--soft)), linear-gradient(var(--side)); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to top, transparent, #000 var(--soft)), linear-gradient(var(--side)); mask-composite: intersect; }
 
 /* Home hero: soft colour drifting behind the headline. The text itself stays still. */
 .hero { position: relative; isolation: isolate; }
@@ -2685,3 +2720,48 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
 .cc-gap tr.on td:last-child { color: #7058CB; font-weight: 500; }
 @media (max-width: 720px) { .rb-interview, .rb-personas, .cc-grid, .cc-gap { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .rb-personas { grid-template-columns: 1fr; } }
+
+/* ---------- Arriving from a landing card ---------- */
+/* The page picks up where the card's transition on the landing left off (cloth-preview/preview.js). */
+html[data-from-card] :is(.site-head, .case-study).fade-in { animation: none; opacity: 1; filter: none; }
+@keyframes from-card-rise { from { opacity: 0; transform: translateY(var(--rise, 24px)); } to { opacity: 1; transform: none; } }
+/* fly: the hero is already in place (the picture just landed there); everything else rises in round it */
+/* (each part drifts in softly, out of a light blur, one after another: title, details, impact, the story;
+   the side contents, the toggle and the rest of the furniture fade in around them a moment later) */
+@keyframes from-card-soft { from { opacity: 0; filter: blur(5px); transform: translateY(10px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes from-card-fade { from { opacity: 0; } to { opacity: 1; } }
+html[data-from-card="fly"] :is(.project-title, .project-meta, .tldr-impact, .project-sections) { animation: from-card-soft 1s cubic-bezier(.22, .61, .36, 1) both; }
+html[data-from-card="fly"] .project-title { animation-delay: 0s; }
+html[data-from-card="fly"] .project-meta { animation-delay: .1s; }
+html[data-from-card="fly"] .tldr-impact { animation-delay: .2s; }
+html[data-from-card="fly"] .project-sections { animation-delay: .3s; }
+/* the hero finishes the picture's landing: from where the picture was when the page took over, the last
+   little glide and growth into place, while everything around it is already fading in */
+@keyframes from-card-hero { from { transform: translate(var(--fc-dx, 0), var(--fc-dy, 0)) scale(var(--fc-sx, 1), var(--fc-sy, 1)); border-radius: 12px; } }
+/* (as long as the flight had left, starting at the speed it was going, so the motion carries straight through) */
+html[data-from-card="fly"] .project-hero { animation: from-card-hero .3s cubic-bezier(.25, 1, .5, 1) both; }
+html[data-from-card="fly"] .breadcrumb.fade-in { filter: none; animation: from-card-fade .8s ease .05s both; }
+html[data-from-card="fly"] :is(.sidebar, .tldr-toggle, .next-project, .to-top, .vc-tree) { animation: from-card-fade .9s ease .25s both; }
+/* lift: the project rises in under the header */
+html[data-from-card="lift"] .case-study { animation: from-card-rise .75s cubic-bezier(.2, .7, .2, 1) both; }
+/* breeze: it slides up from further down, as if blown in */
+html[data-from-card="breeze"] .case-study { --rise: 80px; animation: from-card-rise .9s cubic-bezier(.16, .8, .2, 1) both; }
+/* dive and curtain: the page starts under the project's colour, which then clears */
+html:is([data-from-card="dive"], [data-from-card="curtain"])::after {
+  content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background: radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, var(--card-deep) 40%, var(--card-tint)), var(--card-tint) 60%);
+}
+html[data-from-card="dive"]::after { animation: from-card-clear .7s ease .1s both; }
+@keyframes from-card-clear { to { opacity: 0; } }
+html[data-from-card="dive"] .case-study { --rise: 14px; animation: from-card-rise .8s cubic-bezier(.2, .7, .2, 1) .2s both; }
+html[data-from-card="curtain"]::after { border-radius: 0 0 28px 28px; animation: from-card-lift .8s cubic-bezier(.7, 0, .25, 1) .05s both; }
+@keyframes from-card-lift { to { translate: 0 -102%; border-radius: 0 0 28px 28px; } }
+@media (prefers-reduced-motion: reduce) { html[data-from-card] :is(.case-study, .case-study *, .project-hero, .breadcrumb, .sidebar, .tldr-toggle, .next-project, .to-top, .vc-tree) { animation: none !important; } html[data-from-card]::after { display: none; } }
+
+/* ---------- TL;DR: the impact up front ---------- */
+/* Under the title and project details, the short version opens on the outcome: one line, the three
+   numbers, and a quiet note on how settled they are. */
+.tldr-impact { padding: 22px 24px 18px; border-radius: 16px; background: color-mix(in srgb, var(--primary) 6%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent); }
+.tldr-impact-line { margin: 0 0 16px; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.35; color: var(--foreground); }
+.tldr-impact .stats { margin: 0; }
+.tldr-impact-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-45); }

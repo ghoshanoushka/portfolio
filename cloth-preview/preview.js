@@ -8,10 +8,10 @@ import { Cloth } from "./clothSim.js";
 // Files are found next to this script, so it runs from this preview page or from the landing (index.html)
 const HERE = (path) => new URL(path, import.meta.url).href;
 const PROJECTS = [
-  { title: "Mensio", href: HERE("../projects/mensio.html"), c: ["#24407A", "#6FA6EC"] },
-  { title: "Deploy Design System", href: HERE("../projects/deploy-design-system.html"), c: ["#4B3699", "#A493E3"] },
-  { title: "Claim Denials", href: HERE("../projects/denials.html"), c: ["#0F5C59", "#4FC1A6"] },
-  { title: "AutoML Evaluations", href: HERE("../projects/automl.html"), c: ["#2B3242", "#8A93AB"] },
+  { title: "Mensio", href: HERE("../projects/mensio.html"), c: ["#24407A", "#6FA6EC"], hero: "#E9F0FC" },
+  { title: "Deploy Design System", href: HERE("../projects/deploy-design-system.html"), c: ["#4B3699", "#A493E3"], hero: "#ECE8FA" },
+  { title: "Claim Denials", href: HERE("../projects/denials.html"), c: ["#0F5C59", "#4FC1A6"], hero: "#E6F5F1" },
+  { title: "AutoML Evaluations", href: HERE("../projects/automl.html"), c: ["#2B3242", "#8A93AB"], hero: "#EEF0F5" },
 ];
 const N = PROJECTS.length * 2;          // repeated, like the live carousel, so wrapping happens off screen
 const SIM = { w: 540, h: 460, nx: 15, ny: 13 };
@@ -25,7 +25,7 @@ const RADIUS = { magazine: 14, paper: 22, vintage: 3, cards: 22 };   // card cor
 // phones get the paper card printed at its size there (same shape, larger type), so the words stay readable
 const PHONE = matchMedia("(max-width: 640px)").matches;
 const WIDE = (look) => (look === "paper" && PHONE ? "phone" : "wide");
-const face = (look, k, tall) => HERE(look === "cards" ? `cards/${tall ? "bulge" : "bend"}-${k}.png` : `cards/${look === "vintage" ? "news" : look}-${tall ? "tall" : WIDE(look)}-${k}.png`);
+const face = (look, k, tall) => HERE(look === "cards" ? `cards/${tall ? "bulge" : "bend"}-${k}.png` : `cards/${look === "vintage" ? "news" : look}-${tall ? "tall" : WIDE(look)}-${k}.png?v=2`);
 const TALL = new Set(["bulge", "drum"]);
 
 const canvas = document.getElementById("stage");
@@ -63,7 +63,7 @@ const material = (a, b, radius) => new THREE.ShaderMaterial({
   uniforms: {
     uVideo: { value: null }, uVideoOn: { value: 0 }, uWash: { value: 1 }, uRectA: { value: new THREE.Vector4(2, 2, 2, 2) }, uRectB: { value: new THREE.Vector4(2, 2, 2, 2) },
     uRadius: { value: radius }, uA: { value: a }, uB: { value: b }, uMix: { value: 0 }, uSize: { value: new THREE.Vector2(540, 460) },
-    uOpacity: { value: 1 }, uBright: { value: 1 }, uLight: { value: new THREE.Vector3(-.35, .5, .8).normalize() },
+    uOpacity: { value: 1 }, uBright: { value: 1 }, uHero: { value: 0 }, uHeroBase: { value: new THREE.Color() }, uHeroTint: { value: new THREE.Color() }, uLight: { value: new THREE.Vector3(-.35, .5, .8).normalize() },
   },
   vertexShader: `
     varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
@@ -75,7 +75,7 @@ const material = (a, b, radius) => new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: `
-    uniform sampler2D uA, uB, uVideo; uniform float uMix, uOpacity, uBright, uRadius, uVideoOn, uWash; uniform vec4 uRectA, uRectB; uniform vec2 uSize; uniform vec3 uLight;
+    uniform sampler2D uA, uB, uVideo; uniform float uMix, uOpacity, uBright, uRadius, uVideoOn, uWash, uHero; uniform vec3 uHeroBase, uHeroTint; uniform vec4 uRectA, uRectB; uniform vec2 uSize; uniform vec3 uLight;
     varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
     void main() {
       vec2 p = (vUv - .5) * uSize, q = abs(p) - (uSize * .5 - uRadius);
@@ -105,7 +105,12 @@ const material = (a, b, radius) => new THREE.ShaderMaterial({
       float lying = (uLight.z + wrap) / (1. + wrap);
       float light = .86 + .14 * facing / max(lying, .01);
       float glance = pow(1. - max(dot(n, normalize(vView)), 0.), 3.);
-      gl_FragColor = vec4(c.rgb * light * uBright + glance * .16, edge * uOpacity);
+      vec3 col = c.rgb * light * uBright + glance * .16;
+      // leaving for the project page: the print gives way to that page's hero wash (its tint glowing in
+      // from the top right, as the hero's own radial gradient does), so the hero takes over seamlessly
+      vec3 wash = mix(uHeroTint, uHeroBase, smoothstep(.0, .75, length((vUv - vec2(.95, 1.)) * vec2(1., .9))));
+      col = mix(col, wash, uHero);
+      gl_FragColor = vec4(col, edge * uOpacity);
       #include <colorspace_fragment>
     }`,
   side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
@@ -128,7 +133,7 @@ const shadowTex = blob(20, 128), glowTex = blob(0, 128);
 const SLUGS = ["mensio", "deploy", "denials", "automl"];
 const box = await fetch(HERE("cards/paper-layout.json")).then((r) => r.json()).catch(() => null);
 const videos = SLUGS.map((slug) => {
-  const v = Object.assign(document.createElement("video"), { src: HERE(`video/${slug}.mp4`), muted: true, loop: true, playsInline: true, preload: "auto" });
+  const v = Object.assign(document.createElement("video"), { src: HERE(`video/${slug}.mp4?v=2`), muted: true, loop: true, playsInline: true, preload: "auto" });
   // (left as raw sRGB and decoded in the shader: tagging a video texture sRGB brightened it twice,
   // a washed-out film over the middle card that the printed stills didn't have)
   const t = new THREE.VideoTexture(v);
@@ -177,6 +182,7 @@ for (let i = 0; i < N; i++) {
     u.uRectA.value.fromArray((box[WIDE(look)] ?? box.wide)[k]);
     u.uRectB.value.fromArray(box.tall[k]);
   }
+  { const u = mesh.material.uniforms, base = new THREE.Color(p.hero); u.uHeroBase.value.copy(base); u.uHeroTint.value.copy(new THREE.Color(p.c[1]).lerp(base, .52)); }
   cards.push({ shade: shadow.material.color.clone(), i, k, look, p, cloth, geo, mesh, shadow, glow, last: null, lastD: null, bx: undefined, by: undefined, vOn: 0 });
 }
 
@@ -299,6 +305,17 @@ const setMode = (m) => {
   document.querySelectorAll("button[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
 };
 document.querySelectorAll("button[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+// Back on the landing from a project in the same visit: the layout they were using, with the same project in
+// front, straight away (a new visit still opens in Bend; homeAt is set as a card is opened, in leave())
+try {
+  const s = JSON.parse(sessionStorage.getItem("homeAt") || "null");
+  if (s && ["bend", "bulge", "stack", "flat", "drum", "ribbon"].includes(s.mode)) {
+    cur = target = s.k;
+    setMode(s.mode);
+    from = mode; blend = 1;
+    const root = document.querySelector(".projects"); if (root) root.dataset.mode = mode;
+  }
+} catch {}
 
 // wheel and trackpad: in the carousel one card per gesture, as on the live page;
 // on the ribbon a push of momentum, as in Visual DEPT
@@ -382,12 +399,207 @@ canvas.addEventListener("touchend", (e) => {
 });
 let hovered = null;
 canvas.addEventListener("click", () => {
-  if (!hovered || travelled > 6) return;
-  if (mode === "ribbon") { location.href = hovered.p.href; return; }
+  if (!hovered || travelled > 6 || leaving) return;
+  if (mode === "ribbon") { leave(hovered); return; }
   const d = hovered.d;
-  if (Math.abs(d) < .5) location.href = hovered.p.href;
+  if (Math.abs(d) < .5) leave(hovered);
   else go(target + Math.sign(d));
 });
+// on the grid the link is the see-through card over the sheet: it takes the same way out
+document.querySelector(".projects")?.addEventListener("click", (e) => {
+  const a = e.target.closest?.(".stage-card"), i = [...document.querySelectorAll(".projects .stage-card")].indexOf(a);
+  if (mode !== "grid" || i < 0 || i >= PROJECTS.length || e.metaKey || e.ctrlKey || e.shiftKey || leaving) return;
+  e.preventDefault();
+  leave(cards[i]);
+});
+
+/* ---------- into the project: four ways out, to choose between ---------- */
+
+// The card keeps its own proportions in every one (nothing is stretched), and the project page picks up
+// where the landing left off (styles.css, html[data-from-card]):
+//   fly     the card's picture (the same recording as the project's hero) lifts out of it, is caught by a
+//           breeze out toward the right edge, then swoops back and opens out into the hero's place; it's
+//           cropped, never squashed, as its shape changes, and the page comes in around it
+//   lift    the card rises toward you and dissolves; the page turns white; the project rises in
+//   dive    you fall into the card: it grows past the edges of the screen, its print melting into the
+//           project's colour, and the project page surfaces out of that colour
+//   breeze  the card is caught by a gust and flutters up and away; the others drift down; the project
+//           slides up from below
+//   curtain a sheet in the project's colour rises over everything from the bottom; on the project page
+//           it carries on up and away, uncovering it
+// Which one: Fly; ?tx= on the landing tries another, for that visit only.
+const TX = ["fly", "lift", "dive", "breeze", "curtain"];
+let tx = (() => { try { localStorage.removeItem("cardTx"); const q = new URLSearchParams(location.search).get("tx"); return TX.includes(q) ? q : "fly"; } catch { return "fly"; } })();
+const HAND = 1;   // (how far through Fly's flight the project page takes over: as it lands, so the breeze plays out in full)
+const LEAVE = { fly: 1700, lift: 700, dive: 950, breeze: 1000, curtain: 800 };
+let leaving = null;
+const easeIO = (t) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+// The picture's flight, on the breeze. It starts exactly over the card's photo box, and a gust takes it as
+// it took the Breeze card: picking up speed, turning over, the cloth billowing, out past the right edge.
+// Then it's carried on in from the left edge (the wind still blowing left to right), slowing, the cloth settling as it slows, and opens out
+// as it lands flat on the hero.
+const flyLast = new THREE.Vector3(), flyQI = new THREE.Quaternion();
+function fly(L, t, now, dt) {
+  const c = L.c, u = flyMat.uniforms;
+  if (!L.path) {
+    const cu = c.mesh.material.uniforms, r = cu.uRectA.value.clone().lerp(cu.uRectB.value, cu.uMix.value);
+    const mid = c.mesh.localToWorld(new THREE.Vector3(((r.x + r.z) / 2 - .5) * SIM.w, ((r.y + r.w) / 2 - .5) * SIM.h, 0));
+    const w0 = (r.z - r.x) * c.mesh.scale.x * SIM.w, h0 = (r.w - r.y) * c.mesh.scale.y * SIM.h;
+    const [hl, ht, hw, hh] = heroRect();
+    L.path = { mid, w0, h0, end: new THREE.Vector3(hl + hw / 2 - W / 2, H / 2 - (ht + hh / 2), 0), hw, hh };
+    L.q0 = c.mesh.quaternion.clone();
+    flyCloth.place(-FLY.w / 2, -FLY.h / 2, 0);
+    L.flyLast = null;
+    flyer.visible = true;
+  }
+  const P = L.path, OUT = .5;
+  let x, y, z, w, h, q;
+  if (t < OUT) {
+    // out: the Breeze card's motion (accelerating, lifting, turning over), bent toward the right edge
+    const k = t / OUT, e = k * k * k;
+    x = P.mid.x + (W / 2 - P.mid.x + P.w0 * .9) * e; y = P.mid.y + H * .32 * e; z = 120 * Math.sin(k * Math.PI * .8);
+    w = P.w0; h = P.h0;
+    q = L.q0.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.9 * e, .5 * e, -.35 * e)));
+  } else {
+    // back: still going the way the wind blows, in from just past the left edge, gliding down and slowing onto the hero
+    const k = (t - OUT) / (1 - OUT), e = 1 - (1 - k) ** 3;
+    const sx = -W / 2 - P.hw * .55, sy = H / 2 * .2 + P.hh * .3;
+    x = sx + (P.end.x - sx) * e; y = sy + (P.end.y - sy) * e; z = 100 * (1 - e) * (1 - e);
+    // (it comes back in at the size it left the card, and grows steadily on the way to the hero)
+    const g = THREE.MathUtils.smoothstep(k, 0, 1);
+    w = P.w0 + (P.hw - P.w0) * g; h = P.h0 + (P.hh - P.h0) * g;
+    q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.6 * (1 - e), .45 * (1 - e), -.3 * (1 - e)));
+    if (!L.back) { L.back = true; L.flyLast = null; }   // (off screen: it re-enters without a jolt to the cloth)
+  }
+  flyer.position.set(x, y, z);
+  flyer.quaternion.copy(q);
+  const sx = w / FLY.w, sy = h / FLY.h;
+  flyer.scale.set(sx, sy, (sx + sy) / 2);
+  u.uSize.value.set(w, h);
+  u.uRadius.value = 10 + 10 * THREE.MathUtils.smoothstep(t, .75, 1);   // (the card frame's corners, then the hero's)
+  // the cloth feels how the sheet moved, in its own frame, as the cards' do (more on the way out)
+  if (!L.flyLast) L.flyLast = new THREE.Vector3(x, y, z);
+  else {
+    const V = new THREE.Vector3(x, y, z).sub(L.flyLast).applyQuaternion(flyQI.copy(q).invert());
+    L.flyLast.set(x, y, z);
+    const feel = t < OUT ? 1.5 : .9 * (1 - THREE.MathUtils.smoothstep(t, .7, 1));
+    flyCloth.step(dt, flyCloth.x + V.x / sx * feel, flyCloth.y + V.y / sy * feel, flyCloth.z + V.z * feel, now / 1000, null);
+  }
+  // copied onto the sheet, easing out flat over the last stretch so it lands smooth
+  const pos = flyGeo.attributes.position, nor = flyGeo.attributes.normal, cp = flyCloth.pos, cn = flyCloth.normal;
+  const ox = flyCloth.x + FLY.w / 2, oy = flyCloth.y + FLY.h / 2, oz = flyCloth.z, flat01 = THREE.MathUtils.smoothstep(t, .82, .98);
+  for (let r = 0; r < FLY.ny; r++) for (let col = 0; col < FLY.nx; col++) {
+    const i = r * FLY.nx + col, s = (FLY.ny - 1 - r) * FLY.nx + col;
+    const fx = (col / (FLY.nx - 1) - .5) * FLY.w, fy = (.5 - r / (FLY.ny - 1)) * FLY.h;
+    pos.setXYZ(i, cp[s * 3] - ox + (fx - (cp[s * 3] - ox)) * flat01, cp[s * 3 + 1] - oy + (fy - (cp[s * 3 + 1] - oy)) * flat01, (cp[s * 3 + 2] - oz) * (1 - flat01));
+    nor.setXYZ(i, cn[s * 3] * (1 - flat01), cn[s * 3 + 1] * (1 - flat01), cn[s * 3 + 2] * (1 - flat01) + flat01);
+  }
+  pos.needsUpdate = nor.needsUpdate = true;
+  flyGeo.computeBoundingSphere();
+}
+const easeIn = (t) => t * t * t;
+const curtain = Object.assign(document.createElement("div"), { className: "card-curtain" });
+document.body.append(curtain);
+// Where the project page's hero sits on a screen this wide (it notes this itself each time it opens: see
+// site.js), or a close guess the first time.
+function heroRect() {
+  try { const s = JSON.parse(localStorage.getItem("heroRect") || "null"); if (s && s.w === innerWidth) return s.r; } catch {}
+  const w = innerWidth >= 960 ? Math.min(.641 * innerWidth, 1200) : innerWidth - (innerWidth >= 720 ? 48 : 32);
+  return [(innerWidth - w) / 2, innerWidth >= 960 ? 198 : innerWidth >= 720 ? 134 : 191, w, w * (innerWidth >= 720 ? 9 / 21 : 9 / 16)];
+}
+// the flying picture: a sheet playing the project's recording, cropped to whatever shape it has (top
+// centre, like the page's object-fit: cover), with round corners and a ripple while it's in the air
+// (a real sheet of the same cloth as the cards, so the breeze catches it the way it catches them)
+const FLY = { w: 540, h: 304, nx: 17, ny: 10 };
+const flyCloth = new Cloth(FLY.w, FLY.h, FLY.nx, FLY.ny);
+const flyMat = new THREE.ShaderMaterial({
+  uniforms: { uVideo: { value: null }, uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 10 }, uOpacity: { value: 1 }, uLight: { value: new THREE.Vector3(-.35, .5, .8).normalize() } },
+  vertexShader: `
+    varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 mv = modelViewMatrix * vec4(position, 1.);
+      vView = -mv.xyz;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform sampler2D uVideo; uniform vec2 uSize; uniform float uRadius, uOpacity; uniform vec3 uLight;
+    varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+    void main() {
+      vec2 p = (vUv - .5) * uSize, q = abs(p) - (uSize * .5 - uRadius);
+      float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uRadius;
+      float edge = 1. - smoothstep(-1., .5, d);
+      if (edge <= 0.) discard;
+      float ra = uSize.x / uSize.y, va = 16. / 9.;
+      vec2 v = ra > va ? vec2(vUv.x, 1. - (1. - vUv.y) * va / ra) : vec2(.5 + (vUv.x - .5) * ra / va, vUv.y);
+      vec3 c = texture2D(uVideo, v).rgb;
+      c = mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
+      // lit like the cards: a soft shade in the folds, a little sheen at glancing angles
+      vec3 n = normalize(vNormal); if (!gl_FrontFacing) n = -n;
+      float wrap = .45, facing = clamp((dot(n, uLight) + wrap) / (1. + wrap), 0., 1.), lying = (uLight.z + wrap) / (1. + wrap);
+      float light = .84 + .16 * facing / max(lying, .01), glance = pow(1. - max(dot(n, normalize(vView)), 0.), 3.);
+      gl_FragColor = vec4(c * light + glance * .16, edge * uOpacity);
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+});
+const flyGeo = new THREE.PlaneGeometry(FLY.w, FLY.h, FLY.nx - 1, FLY.ny - 1);
+const flyer = new THREE.Mesh(flyGeo, flyMat);
+flyer.visible = false; flyer.renderOrder = 2e4;
+scene.add(flyer);
+// The project page is got ready in the background, out of sight, before it's needed: as soon as a card
+// is under the pointer for a moment, and at the latest the moment it's clicked. In Chrome and Edge it's
+// rendered whole (a prerender), so when the picture lands the page is simply there; elsewhere it's
+// at least already downloaded.
+const readied = new Set();
+function ready(href, now = false) {
+  if (readied.has(href + now)) return;
+  readied.add(href + now);
+  if (HTMLScriptElement.supports?.("speculationrules")) {
+    const s = document.createElement("script");
+    s.type = "speculationrules";
+    s.textContent = JSON.stringify({ prerender: [{ source: "list", urls: [href], eagerness: "immediate" }] });
+    document.head.append(s);
+  } else document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
+}
+let hoverSince = 0, hoverOf = null;
+function leave(c) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { location.href = c.p.href; return; }
+  ready(c.p.href, true);
+  const tx1 = tx === "fly" && !(c.look === "paper" && box) ? "breeze" : tx;   // (only the paper cards have the picture; just this once)
+  leaving = { c, t0: performance.now(), from: null, ms: LEAVE[tx1], tx: tx1 };
+  if (tx1 === "fly") {
+    flyMat.uniforms.uVideo.value = videos[c.k].t;
+    const v = videos[c.k].v; if (v.paused) v.play().catch(() => {});
+  }
+  try { sessionStorage.setItem("fromCard", JSON.stringify({ href: c.p.href, tx: tx1, tint: c.p.hero, deep: c.p.c[1] })); } catch {}
+  try { sessionStorage.setItem("homeAt", JSON.stringify({ mode: mode === "grid" ? from : mode, k: mode === "ribbon" ? ribCentre() : mode === "grid" ? c.i : Math.round(cur) })); } catch {}
+  document.body.classList.add("card-leaving", `tx-${tx1}`);
+  if (tx1 === "curtain") { curtain.style.setProperty("--tint", c.p.hero); curtain.style.setProperty("--deep", c.p.c[1]); }
+  canvas.style.cursor = "default";
+}
+// (only a card's way out crossfades into the page it opens; the header links just go)
+// (Fly needs no crossfade: by the hand-over the picture is all that's left, and the project page draws its own
+// in the same spot, so a straight swap is seamless, where a crossfade would pale the picture mid-flight)
+addEventListener("pageswap", (e) => { if (!leaving || leaving.tx === "fly") e.viewTransition?.skipTransition(); });
+addEventListener("pageshow", (e) => {
+  // (back to the landing from the project, out of the back/forward cache: as it was before the click)
+  if (!e.persisted || !leaving) return;
+  document.body.classList.remove("card-leaving", `tx-${leaving.tx}`);
+  leaving = null;
+  for (const c of cards) { c.mesh.material.uniforms.uHero.value = 0; c.lastKey = null; c.leaveFrom = null; }
+  flyer.visible = false;
+});
+document.head.insertAdjacentHTML("beforeend", `<style>
+  /* (the page turns the project page's colour as the card lands, so nothing changes at the handoff) */
+  body.home-cards.card-leaving:not(.tx-dive, .tx-curtain) { background: var(--background); transition: background .6s ease .05s; }
+  .card-curtain { position: fixed; inset: 0; z-index: 50; pointer-events: none; translate: 0 102%; border-radius: 28px 28px 0 0;
+    background: radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, var(--deep) 40%, var(--tint)), var(--tint) 60%); }
+  body.tx-curtain .card-curtain { translate: 0 0; border-radius: 0; transition: translate .75s cubic-bezier(.7, 0, .25, 1), border-radius .75s cubic-bezier(.7, 0, .25, 1); }
+  body.card-leaving.tx-fly .projects.is-grid .stage { transition-duration: .2s; }
+  body.card-leaving :is(.stage-tabs, .home-made, .vc-tree, .vc-pick, .vc-panel, .cursor-label, .projects.is-grid .stage) { opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+</style>`);
 
 const ease = (t) => t * t * (3 - 2 * t);
 const V = new THREE.Vector3(), QI = new THREE.Quaternion();
@@ -417,6 +629,9 @@ function frame(now) {
   const top = hits[0];
   hovered = top ? cards.find((c) => c.mesh === top.object) : null;
   canvas.style.cursor = drag ? "grabbing" : hovered ? "pointer" : mode === "ribbon" ? "grab" : "default";
+  // (a card rested on for a moment: its page starts getting ready, in case it's the one)
+  if (hovered !== hoverOf) { hoverOf = hovered; hoverSince = now; }
+  else if (hovered && now - hoverSince > 250) ready(hovered.p.href);
 
   // (re-measured while the carousel shows: the grid lays the page out differently)
   if (mode !== "grid") measureStage();
@@ -432,19 +647,52 @@ function frame(now) {
   } else play(cards[middle].look === "paper" ? cards[middle].k : -1);
   const lit = (c) => (mode === "grid" ? c.i < PROJECTS.length && seen.has(c.k) : c.i === middle);
 
+  const lt = leaving ? Math.min(1, (now - leaving.t0) / leaving.ms) : 0;   // (how far into leaving for a project)
   for (const c of cards) {
     // d: places from the middle of the carousel, wrapped into -N/2..N/2 (the wrap is out of sight)
     c.d = ((((c.i - cur) % N) + N + N / 2) % N) - N / 2;
     const A = place(from, c), B = place(mode, c), mix = (k) => A[k] + (B[k] - A[k]) * b;
-    const x = mix("x"), y = mix("y"), z = mix("z"), Q = A.q.clone().slerp(B.q, b);
-    const w = mix("w"), h = mix("h"), op = mix("op"), sx = w / SIM.w, sy = h / SIM.h;
+    let x = mix("x"), y = mix("y"), z = mix("z"), Q = A.q.clone().slerp(B.q, b);
+    let w = mix("w"), h = mix("h"), op = mix("op");
+    if (leaving) {
+      if (!c.leaveFrom) c.leaveFrom = { x, y, z, Q: Q.clone(), w, h, op };
+      const f = c.leaveFrom, T = leaving.tx, me = leaving.c === c;
+      if (me) {
+        op = 1;
+        if (T === "lift") {
+          // up toward you, a touch larger, dissolving
+          const e = easeIO(lt), s = 1 + .1 * e;
+          z = f.z + 140 * e; y = f.y + 24 * e; w = f.w * s; h = f.h * s; op = 1 - THREE.MathUtils.smoothstep(lt, .35, 1);
+          Q = f.Q.clone().slerp(flat, e);
+        } else if (T === "dive") {
+          // grows (in proportion) until it's past every edge of the screen, toward the middle
+          const e = easeIn(lt), cover = Math.max(W / f.w, H / f.h) * 1.35, s = 1 + (cover - 1) * e;
+          x = f.x * (1 - e); y = f.y * (1 - e); w = f.w * s; h = f.h * s;
+          Q = f.Q.clone().slerp(flat, Math.min(1, lt * 2));
+        } else if (T === "breeze") {
+          // a gust takes it: up and off the top, turning, the cloth fluttering
+          const e = easeIn(lt);
+          x = f.x + 260 * e; y = f.y + (H + f.h) * e; z = f.z + 120 * Math.sin(lt * Math.PI);
+          Q = f.Q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.9 * e, .5 * e, -.35 * e)));
+        }
+        else if (T === "fly") op = 1 - THREE.MathUtils.smoothstep(lt, .04, .26);
+        // (curtain: it stays where it is, under the rising sheet)
+      } else if (T === "breeze") {
+        const e = easeIn(Math.min(1, lt * 1.2));
+        y = f.y - 160 * e; op = f.op * (1 - e);
+      } else op *= 1 - Math.min(1, lt / .4);
+    }
+    const sx = w / SIM.w, sy = h / SIM.h;
     c.mesh.position.set(x, y, z);
     c.mesh.quaternion.copy(Q);
     c.mesh.scale.set(sx, sy, (sx + sy) / 2);
     const u = c.mesh.material.uniforms;
     u.uMix.value = mix("tall");
     u.uSize.value.set(A.cw ?? A.w, A.ch ?? A.h).lerp(new THREE.Vector2(B.cw ?? B.w, B.ch ?? B.h), b);
-    u.uOpacity.value = op; u.uBright.value = mix("br");
+    u.uOpacity.value = op; u.uBright.value = leaving?.c === c ? 1 + (mix("br") - 1) * (1 - lt) : mix("br");
+    // (diving in, the print melts into the project's colour, and its corners stay a gentle size on screen)
+    u.uHero.value = leaving?.c === c && leaving.tx === "dive" ? THREE.MathUtils.smoothstep(lt, .2, .75) : 0;
+    u.uRadius.value = leaving?.c === c && leaving.tx === "dive" ? RADIUS[c.look] * c.leaveFrom.w / w : RADIUS[c.look];
     c.vOn += ((lit(c) && c.look === "paper" && !videoOff ? 1 : 0) - c.vOn) * Math.min(1, dt * 6);
     u.uVideoOn.value = c.vOn;
     // every card but the one in the middle is washed out; it clears as a card arrives
@@ -462,7 +710,7 @@ function frame(now) {
     } else {
       V.set(x, y, z).sub(c.last).applyQuaternion(QI.copy(Q).invert());
       c.last.set(x, y, z);
-      const feel = .65;
+      const feel = leaving?.c === c ? (leaving.tx === "breeze" ? 1.4 : leaving.tx === "dive" ? .1 : .35) : .65;
       let brush = null;
       if (hovered === c && top && !drag) {
         const l = c.mesh.worldToLocal(top.point.clone()), bx = l.x + SIM.w / 2, by = l.y + SIM.h / 2;
@@ -502,6 +750,27 @@ function frame(now) {
   const rank = (c) => c.mesh.position.z - (mode === "ribbon" ? 0 : Math.abs(c.d) * 40 * b) - (from === "ribbon" ? 0 : Math.abs(c.d) * 40 * (1 - b));
   [...cards].sort((p, q) => rank(p) - rank(q)).forEach((c, k) => { c.glow.renderOrder = k * 3; c.shadow.renderOrder = k * 3 + 1; c.mesh.renderOrder = k * 3 + 2; });
 
+  if (leaving?.tx === "fly") fly(leaving, lt, now, dt);
+  // (Fly hands over before the picture has quite settled: the project page finishes the settle itself,
+  // from exactly where the picture is, with its content already fading in. See styles.css, fly.)
+  const handAt = leaving?.tx === "fly" ? leaving.ms * HAND : leaving?.ms + 40;
+  if (leaving && !leaving.gone && now - leaving.t0 > handAt) {
+    leaving.gone = true;
+    try {
+      const f = JSON.parse(sessionStorage.getItem("fromCard"));
+      // where the card's recording of the hero is, so the page's hero carries on from there (media/hero-clock.js)
+      f.vt = videos[leaving.c.k].v.currentTime; f.at = Date.now();
+      if (leaving.tx === "fly") {
+        const [hl, ht, hw, hh] = heroRect();
+        const cx = flyer.position.x + W / 2, cy = H / 2 - flyer.position.y, w = flyer.scale.x * FLY.w, h = flyer.scale.y * FLY.h;
+        f.from = { dx: cx - (hl + hw / 2), dy: cy - (ht + hh / 2), sx: w / hw, sy: h / hh };
+      }
+      sessionStorage.setItem("fromCard", JSON.stringify(f));
+    } catch {}
+    location.href = leaving.c.p.href;
+  }
+  // (the chosen card above all the rest)
+  if (leaving) { leaving.c.mesh.renderOrder = 1e4; leaving.c.shadow.renderOrder = 1e4 - 1; leaving.c.shadow.material.opacity *= 1 - lt; }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

@@ -8,7 +8,9 @@ const ready = () => new Promise((done) => {
 await ready();
 
 const projects = document.querySelector(".projects");
-projects.querySelector(".stage-modes").insertAdjacentHTML("beforeend", '<button type="button" data-mode="ribbon" aria-pressed="false" title="Visual DEPT\'s own motion">Ribbon</button>');
+// (pressed already if they were on the ribbon before opening a project: see homeAt in site.js)
+const onRibbon = (() => { try { return JSON.parse(sessionStorage.getItem("homeAt") || "null")?.mode === "ribbon"; } catch { return false; } })();
+projects.querySelector(".stage-modes").insertAdjacentHTML("beforeend", `<button type="button" data-mode="ribbon" aria-pressed="${onRibbon}" title="Visual DEPT's own motion">Ribbon</button>`);
 document.head.insertAdjacentHTML("beforeend", `<style>
   /* the cloth draws the carousel; the DOM cards stay for the grid */
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
@@ -28,7 +30,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 for (const el of projects.querySelectorAll(".stage-card")) el.replaceChildren();   // (no hidden live iframes running)
 
 
-await import("./preview.js");
+await import("./preview.js?v=20261130v");
 // carousel or grid, from the page's own switch
 let before = "bend";
 const sync = () => {

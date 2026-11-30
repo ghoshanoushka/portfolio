@@ -309,10 +309,21 @@ function renderChrome() {
     label();
     if (next === "dark") { collect(); place(); }
   };
+  // the move each way (styles.css: .swing, .lamp-going-on/off), cleared once it's played
+  let moving;
+  const play = (cls, ms) => {
+    html.classList.remove("lamp-going-on", "lamp-going-off");
+    void html.offsetWidth;
+    html.classList.add(cls);
+    clearTimeout(moving);
+    moving = setTimeout(() => html.classList.remove(cls), ms);
+  };
   const pull = () => {
     chain.classList.add("pull");
-    setTimeout(() => { chain.classList.remove("pull"); flip(); }, 120);
+    lamp.classList.remove("swing"); void lamp.offsetWidth; lamp.classList.add("swing");
+    setTimeout(() => { chain.classList.remove("pull"); play(isDark() ? "lamp-going-off" : "lamp-going-on", 1200); flip(); }, 120);
   };
+  lamp.addEventListener("animationend", (e) => e.animationName === "lamp-swing" && lamp.classList.remove("swing"));
   bead.addEventListener("click", pull);
   lamp.querySelector("svg").addEventListener("click", pull);
   toggle?.addEventListener("click", flip);
@@ -415,12 +426,15 @@ function renderCardStage(root) {
     </div>`;
   const cards = [...root.querySelectorAll(".stage-card")];
   const modes = [...root.querySelectorAll("[data-mode]")];
-  // Every visit opens in Bend; the other layouts are there to play with.
+  // Every visit opens in Bend; the other layouts are there to play with. Back from a project in the same visit,
+  // it's the layout they were using (homeAt, set by the cloth landing as a card is opened), from the first frame.
   const setMode = (m) => {
     root.dataset.mode = m;
     modes.forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
   };
-  setMode("bend");
+  const back = (() => { try { return JSON.parse(sessionStorage.getItem("homeAt") || "null")?.mode; } catch { return null; } })();
+  if (back === "ribbon") modes.forEach((b) => b.setAttribute("aria-pressed", "false"));   // (its button comes with the cloth landing)
+  else setMode(STAGE_MODES.includes(back) ? back : "bend");
   cards.forEach((el, i) => el.classList.toggle("dup", i >= list.length));
   let cur = 0;
   // Carousel or grid, from the header toggle. The grid is the no-motion option. The choice is remembered.
@@ -598,6 +612,17 @@ function renderProjects() {
 // That way thin lines shrink with everything else instead of staying 1px at small sizes.
 function initScaledFrames() {
   const BASE = 1456;
+  // Where this page's hero sits on a screen this wide, for the landing: a card's picture opening this
+  // project flies to exactly here (cloth-preview/preview.js, heroRect).
+  const hero = document.querySelector(".project-hero");
+  if (hero) {
+    const keep = () => {
+      const r = hero.getBoundingClientRect();
+      try { localStorage.setItem("heroRect", JSON.stringify({ w: innerWidth, r: [r.left, r.top + scrollY, r.width, r.height] })); } catch {}
+    };
+    requestAnimationFrame(keep);
+    addEventListener("resize", keep);
+  }
   document.querySelectorAll(".thumb iframe, .project-hero iframe, .proto iframe").forEach((frame) => {
     frame.classList.add("scaled-frame");
     const box = frame.parentElement;
@@ -1662,8 +1687,60 @@ function initIntro() {
   };
   root.addEventListener("click", finish);
   addEventListener("keydown", finish, { once: true });
-  setTimeout(finish, 2500);
-  const play = () => {
+  // Before the grow, while the name is one line, a cartoon of me leans out from behind its last letter, waves, and
+  // leans back in as the name starts to grow, riding along with that letter. Each move is one smooth path, sampled.
+  // (not on the plain fade, and skipped if the pictures are slow to load)
+  const peek = !fade;
+  setTimeout(finish, peek ? 5500 : 2500);
+  // the cartoon is two layers: me, and my waving hand on top (it rocks about the wrist to say hi)
+  const body = peek ? Object.assign(new Image(), { src: "media/intro/peek-wave.webp", alt: "" }) : null;
+  const hand = body && Object.assign(new Image(), { src: "media/intro/peek-hand.webp", alt: "", className: "intro-peek-hand" });
+  const face = body && Object.assign(document.createElement("div"), { className: "intro-peek" });
+  if (face) face.append(body, hand);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ready = face ? Promise.race([Promise.all([body.decode(), hand.decode()]).then(() => true, () => false), wait(1200).then(() => false)]) : null;
+  const wave = (ms) => hand.animate([0, 18, -6, 16, -4, 12, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: ms, easing: "ease-in-out" }).finished;
+  const ease = { in: (t) => t * t * t };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;   // (ease out, a little past and back)
+  const leanOut = async (growing) => {
+    const last = letters.at(-1), lr = last.getBoundingClientRect();
+    const st = getComputedStyle(word), c = document.createElement("canvas").getContext("2d");
+    c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    const xh = c.measureText("o").actualBoundingBoxAscent;
+    const mark = document.createElement("i");
+    mark.style.cssText = "display:inline-block;width:0;height:0";
+    last.before(mark);
+    const base = mark.getBoundingClientRect().top;
+    mark.remove();
+    // she stands on the baseline like the letters, about as tall as an "h", in a box that starts inside the last
+    // letter and fades in there (so she comes from behind its curve) and ends, softly, at the baseline
+    const D = xh * 1.75, Dw = D * body.naturalWidth / body.naturalHeight, side = lr.left + lr.width * .45;
+    const clip = Object.assign(document.createElement("div"), { className: "intro-peek-clip" });
+    clip.style.setProperty("--soft", `${xh * .3}px`);
+    clip.style.setProperty("--side", `to right, transparent, #000 ${lr.width * .5}px`);
+    Object.assign(clip.style, { top: "0px", height: `${base}px`, left: `${side}px`, width: `${innerWidth - side}px` });
+    clip.append(face);
+    root.append(clip);
+    // a move: f(t) gives her bottom middle (x, y, in the box) and a tilt, sampled densely and played straight;
+    // mirrored, so her waving hand is the side that comes out first
+    Object.assign(face.style, { position: "absolute", left: "0px", top: "0px", width: `${Dw}px`, height: `${D}px`, transformOrigin: "50% 100%" });
+    const go = (ms, f, n = Math.round(ms / 16)) => face.animate(Array.from({ length: n + 1 }, (_, k) => {
+      const p = f(k / n);
+      return { opacity: 1, transform: `translate(${p.x - Dw / 2}px, ${p.y - D}px) rotate(${p.r}deg) scale(-1, 1)` };
+    }), { duration: ms, easing: "linear", fill: "forwards" }).finished;
+    const x0 = -Dw * .5, x1 = lr.right + Dw * .32 - side, y = base + D * .03;
+    await go(600, (t) => { const e = back(t); return { x: mix(x0, x1, e), y, r: mix(0, 14, e) }; });
+    wave(1100);
+    await go(1100, (t) => ({ x: x1, y, r: 14 - Math.sin(t * Math.PI * 2) * 3 }));
+    // the name starts to grow as she goes back in, and her box moves with the last letter (about its middle)
+    const { to, delay } = growing(letters.length - 1);
+    clip.style.transformOrigin = `${lr.left + lr.width / 2 - side}px ${lr.top + lr.height / 2}px`;
+    clip.animate([{ transform: "none", easing: "cubic-bezier(.65,0,.35,1)" }, { transform: to }], { duration: 605, delay, fill: "forwards" });
+    await go(420, (t) => { const e = ease.in(t); return { x: mix(x1, x0, e), y, r: mix(14, 0, e) }; });
+    clip.remove();
+  };
+  const play = async () => {
     if (fade) {
       const runs = letters.map((el, i) => el.animate(
         [{ opacity: 0, transform: "translateY(12%)" }, { opacity: 1, transform: "none" }],
@@ -1672,21 +1749,25 @@ function initIntro() {
       return;
     }
     const vw = innerWidth, vh = innerHeight, cols = Math.ceil(letters.length / 2);
-    const runs = letters.map((el, i) => {
+    // the letters come in as one line; then (after her, if she's here) each grows from there to its place
+    await Promise.all(letters.map((el, i) => el.animate([{ opacity: 0, transform: "translateY(20%)" }, { opacity: 1, transform: "none" }],
+      { duration: 330, delay: i * 25, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).finished));
+    if (!peek || !(await ready)) await wait(165);
+    const grownTo = [];   // (each letter's grown transform)
+    const grow = () => letters.map((el, i) => {
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
       const tilt = (i % 2 ? 1 : -1) * (1 + (i % 3));
       const col = i % cols, row = i < cols ? -1 : 1;
       const tx = (col + 0.5) * (vw / cols) - vw / 2 - cx, ty = row * vh * 0.27 - cy;
       const k = Math.max((vw / cols) * 1.1 / r.width, (vh * 0.55) / r.height);
-      return el.animate([
-        { offset: 0, opacity: 0, transform: "translateY(20%)", easing: "cubic-bezier(.2,.7,.3,1)" },
-        { offset: 0.3, opacity: 1, transform: "none" },
-        { offset: 0.45, opacity: 1, transform: "none", easing: "cubic-bezier(.65,0,.35,1)" },
-        { offset: 1, opacity: 1, transform: `translate(${tx}px, ${ty}px) rotate(${tilt}deg) scale(${k})` },
-      ], { duration: 1100, delay: i * 25, fill: "forwards" }).finished;
+      grownTo[i] = `translate(${tx}px, ${ty}px) rotate(${tilt}deg) scale(${k})`;
+      return el.animate([{ opacity: 1, transform: "none", easing: "cubic-bezier(.65,0,.35,1)" }, { opacity: 1, transform: grownTo[i] }],
+        { duration: 605, delay: i * 25, fill: "forwards" }).finished;
     });
-    Promise.all(runs).then(finish);
+    let runs;
+    if (peek && (await ready)) await leanOut((i) => { runs = grow(); return { to: grownTo[i], delay: i * 25 }; });
+    Promise.all(runs ?? grow()).then(finish);
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(play, play);
 }

@@ -340,14 +340,73 @@
     const fsBtn = $("#fs"), doc = document, fsOn = () => doc.fullscreenElement || doc.webkitFullscreenElement;
     const FS_IN = "M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5", FS_OUT = "M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5";
     fsBtn.hidden = !(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
-    fsBtn.addEventListener("click", () => { const el = doc.documentElement;
+    // In the case study, the frame grows out of the page to fill the screen, and shrinks back into its place.
+    // (Its fade-in transforms are lifted while it's out, or they'd hold a fixed frame inside them, and the site's
+    // nav, lamp and cat step aside.) If the browser won't go full screen, it fills the window instead.
+    const host = (() => { try { return window.frameElement?.closest(".cz-frame"); } catch { return null; } })();
+    const page = host?.ownerDocument, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let out = null;   // { spot, radius, shadow } while the frame is out of the page
+    if (host && !page.getElementById("cz-out-style")) page.head.append(Object.assign(page.createElement("style"), { id: "cz-out-style",
+      textContent: "html.cz-out *:has(> .cz-frame.cz-out), html.cz-out *:has(.cz-frame.cz-out) { transform: none !important; scale: none !important; translate: none !important; rotate: none !important; filter: none !important; backdrop-filter: none !important; contain: none !important; will-change: auto !important; } .cz-frame.cz-out { position: fixed !important; z-index: 2147483000; margin: 0 !important; aspect-ratio: auto !important; scale: none !important; transform: none !important; } html.cz-out :is(.site-head, .lamp, .lamp-light, .vc-tree, .vc-pick, .to-top, .next-project, .sidebar) { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s !important; } html.cz-back :is(.site-head, .lamp, .vc-tree, .to-top.show, .next-project.show, .sidebar) { animation: cz-chrome-in .35s ease-out; } @keyframes cz-chrome-in { from { opacity: 0; } }" }));
+    const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const EASE = "cubic-bezier(.32, .72, 0, 1)", LIFTED = "0 30px 80px rgba(0, 0, 0, .45)";
+    const pageFs = () => page && (page.fullscreenElement || page.webkitFullscreenElement);
+    // (once full screen has finished resizing the window: no change in its size for a few frames)
+    const steady = () => new Promise((res) => { let last = "", same = 0; const tick = () => { const s = `${page.defaultView.innerWidth}x${page.defaultView.innerHeight}`; same = s === last ? same + 1 : 0; last = s; same >= 6 ? res() : requestAnimationFrame(tick); }; tick(); });
+    const grow = async () => {
+      const r = host.getBoundingClientRect(), c = getComputedStyle(host), radius = c.borderRadius, shadow = c.boxShadow;
+      const spot = Object.assign(page.createElement("div"), { className: "cz-spot" });
+      spot.style.cssText = `height:${host.offsetHeight}px`;
+      host.before(spot);
+      page.documentElement.classList.add("cz-out"); host.classList.add("cz-out");
+      Object.assign(host.style, box(r));
+      out = { spot, radius, shadow };
+      const full = { left: "0px", top: "0px", width: `${page.documentElement.clientWidth}px`, height: `${page.defaultView.innerHeight}px` };
+      await host.animate([{ ...box(r), borderRadius: radius, boxShadow: shadow }, { ...full, borderRadius: "0px", boxShadow: LIFTED }], { duration: still ? 0 : 520, easing: EASE, fill: "forwards" }).finished;
+      Object.assign(host.style, { left: "0px", top: "0px", width: "100%", height: "100%", borderRadius: "0px" });
+      host.getAnimations().forEach((a) => a.cancel());
+    };
+    const shrink = async () => {
+      if (!out) return;
+      const { spot, radius, shadow } = out; out = null;
+      const from = host.getBoundingClientRect();
+      // where it will really sit back in the page (with the page's own scale on it), measured before a frame is drawn
+      const keep = { ...host.style };
+      page.documentElement.classList.remove("cz-out"); host.classList.remove("cz-out"); spot.hidden = true;
+      ["left", "top", "width", "height", "borderRadius"].forEach((k) => (host.style[k] = ""));
+      const to = host.getBoundingClientRect();
+      page.documentElement.classList.add("cz-out"); host.classList.add("cz-out"); spot.hidden = false;
+      ["left", "top", "width", "height", "borderRadius"].forEach((k) => (host.style[k] = keep[k]));
+      await host.animate([{ ...box(from), borderRadius: "0px", boxShadow: LIFTED }, { ...box(to), borderRadius: radius, boxShadow: shadow }], { duration: still ? 0 : 460, easing: EASE, fill: "forwards" }).finished;
+      host.classList.remove("cz-out"); page.documentElement.classList.remove("cz-out");
+      ["left", "top", "width", "height", "borderRadius"].forEach((k) => (host.style[k] = ""));
+      host.getAnimations().forEach((a) => a.cancel());
+      spot.remove();
+      page.documentElement.classList.add("cz-back"); setTimeout(() => page.documentElement.classList.remove("cz-back"), 400);
+      fsSync();
+    };
+    // In the case study: the page goes full screen first (the browser's own resize happens with the frame still in
+    // its place), then the frame grows to fill it. On the way out it shrinks back first, then leaves full screen.
+    fsBtn.addEventListener("click", async () => { const el = doc.documentElement;
+      if (host) {
+        if (out) { await shrink(); if (pageFs()) (page.exitFullscreen || page.webkitExitFullscreen).call(page); return; }
+        const pel = page.documentElement;
+        try { await (pel.requestFullscreen || pel.webkitRequestFullscreen).call(pel); await steady(); } catch {}
+        await grow(); return fsSync();
+      }
       if (fsOn()) return (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
-      // If the browser refuses, fall back to the prototype on its own page in a new tab
-      Promise.resolve((el.requestFullscreen || el.webkitRequestFullscreen).call(el)).catch(() => window.top !== window && window.open(location.href, "_blank")); });
-    const fsSync = () => { const on = !!fsOn(); fsBtn.querySelector("path").setAttribute("d", on ? FS_OUT : FS_IN); fsBtn.title = on ? "Exit full screen" : "Full screen"; fsBtn.setAttribute("aria-label", fsBtn.title); };
-    doc.addEventListener("fullscreenchange", fsSync); doc.addEventListener("webkitfullscreenchange", fsSync);
+      try { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+      catch { if (window.top !== window) window.open(location.href, "_blank"); }
+      fsSync();
+    });
+    const fsSync = () => { const on = !!fsOn() || !!out; fsBtn.querySelector("path").setAttribute("d", on ? FS_OUT : FS_IN); fsBtn.title = on ? "Exit full screen" : "Full screen"; fsBtn.setAttribute("aria-label", fsBtn.title); };
+    // out of full screen, by the button or Esc: back into the page
+    const fsChange = () => { fsSync(); if (!fsOn() && !pageFs() && out && !host.getAnimations().length) shrink(); };
+    doc.addEventListener("fullscreenchange", fsChange); doc.addEventListener("webkitfullscreenchange", fsChange);
+    page?.addEventListener("fullscreenchange", fsChange); page?.addEventListener("webkitfullscreenchange", fsChange);
     covers.forEach((el) => el.addEventListener("click", () => { if (moved) return; const i = +el.dataset.i; i === cur ? activate(i) : go(i); }));
     addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && out && !fsOn()) return shrink();   // (filling the window without full screen)
       if (mode === "cf") { if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(cur); } }
       if (e.key === "Escape" && mode !== "lib") setMode(inWorld() ? "cf" : "lib");
     });

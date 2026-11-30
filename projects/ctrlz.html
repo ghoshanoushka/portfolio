@@ -7,9 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400,0..100,0..1&family=Fredoka:wght@600..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles.css?v=20261129">
+  <link rel="stylesheet" href="../styles.css?v=20261130w">
   <link rel="stylesheet" href="../media/fun/ctrlz/ctrlz.css">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <script>/* Opened from its card on the landing: the page carries on the card's transition (styles.css, data-from-card). (Got ready in the background beforehand, it checks when it's actually shown.) */ (() => { const check = () => { try { const f = JSON.parse(sessionStorage.getItem("fromCard") || "null"), h = document.documentElement; sessionStorage.removeItem("fromCard"); if (f && new URL(f.href).pathname === location.pathname) { h.dataset.fromCard = f.tx; h.style.setProperty("--card-tint", f.tint); h.style.setProperty("--card-deep", f.deep); if (f.from) { h.style.setProperty("--fc-dx", f.from.dx + "px"); h.style.setProperty("--fc-dy", f.from.dy + "px"); h.style.setProperty("--fc-sx", f.from.sx); h.style.setProperty("--fc-sy", f.from.sy); } if (f.vt != null) { window.heroStart = { vt: f.vt, at: f.at }; dispatchEvent(new Event("herostart")); } } } catch {} }; if (document.prerendering) document.addEventListener("prerenderingchange", check, { once: true }); else check(); })();</script>
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -55,7 +56,7 @@
       </div>
     </div>
   </div>
-  <script src="../site.js?v=20261121v"></script>
+  <script src="../site.js?v=20261130w"></script>
   <script src="../chat.js?v=20261116u"></script>
   <script src="../media/fun/ctrlz/ctrlz.js"></script>
 </body>

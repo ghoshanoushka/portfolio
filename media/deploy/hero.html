@@ -258,6 +258,7 @@
     <div class="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 2l16 9.5-7 1.5-3.5 7z" fill="#206CFD" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tag">Anoushka</span></div>
   </div>
 
+  <script src="../hero-clock.js"></script>
   <script>
     const scene = document.querySelector(".scene");
     const frame = document.querySelector(".frame");
@@ -277,7 +278,7 @@
     paintTokens("light");
     // One loop: each step moves the cursor to an option and clicks it. It ends where it started.
     const STEPS = [["variant", "outline"], ["size", "lg"], ["mode", "dark"], ["variant", "secondary"], ["size", "sm"], ["variant", "primary"], ["mode", "light"], ["size", "md"]];
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const wait = heroClock.wait;
     const moveTo = (el) => {
       const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
       cursor.style.transform = `translate(${r.left - s.left + r.width * 0.55}px, ${r.top - s.top + r.height * 0.45}px)`;
@@ -303,7 +304,8 @@
         }
       }
     }
-    document.fonts.ready.then(loop);
+    // (its recording starts at the first step, after the opening pause)
+    document.fonts.ready.then(() => heroClock.run(loop, { offset: 900 }));
   </script>
 </body>
 </html>

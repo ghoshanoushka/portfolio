@@ -69,6 +69,7 @@
       <div class="cursor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9.5-6.6 1.3 3.9 7.4-3 1.6-3.9-7.4L4.6 19z" fill="#151b2d" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="ring"></span></div>
     </div>
   </div>
+  <script src="../hero-clock.js"></script>
   <script>
     const scene = document.querySelector(".scene"), win = document.querySelector(".window"), frame = document.querySelector("iframe");
     const cursor = document.querySelector(".cursor"), won = document.querySelector(".won"), mxNote = document.querySelector(".mx-note");
@@ -78,7 +79,8 @@
     // The app fills the window: scaled to its width, and drawn at least as tall as the window shows
     const fit = () => { if (!win.clientWidth) return; s = win.clientWidth / 1456; frame.style.setProperty("--s", s); frame.style.height = `${Math.max(860, Math.ceil(win.clientHeight / s))}px`; };
     addEventListener("resize", fit); fit();
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const wait = heroClock.wait;
+    const nap = (ms) => new Promise((r) => setTimeout(r, ms));
     const beat = (name) => { scene.className = "scene" + (name ? " beat-" + name : ""); };
     // The prototype's own view switcher, state and elements, reached through the frame (same origin)
     const app = () => frame.contentWindow;
@@ -89,10 +91,6 @@
     const click = (el) => { cursor.classList.remove("click"); void cursor.offsetWidth; cursor.classList.add("click"); el && el.click(); };
 
     async function loop() {
-      // Wait until the app itself is ready (the frame starts as a blank page that already reads "complete")
-      const ready = () => { try { return frame.contentWindow.eval("typeof show") === "function"; } catch { return false; } };
-      while (!ready()) await wait(150);
-      fit(); await wait(300);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) { view("compare"); return; }
       for (;;) {
         // 1. The ask, over the old leaderboard and its six Best badges
@@ -143,7 +141,13 @@
       }
     }
     // If anything in the loop fails in some browser, start over rather than stop on a blank window
-    (async function run() { try { await loop(); } catch (e) { console.error("hero loop", e); await wait(1000); run(); } })();
+    // Once the app itself is ready (the frame starts as a blank page that already reads "complete")
+    (async () => {
+      const ready = () => { try { return frame.contentWindow.eval("typeof show") === "function"; } catch { return false; } };
+      while (!ready()) await nap(150);
+      fit(); await nap(300);
+      heroClock.run(loop);
+    })();
   </script>
 </body>
 </html>

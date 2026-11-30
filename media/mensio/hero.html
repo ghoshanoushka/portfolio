@@ -93,6 +93,7 @@
       <div class="fetching"><span></span>Fetching data…</div>
     </div>
   </div>
+  <script src="../hero-clock.js"></script>
   <script>
     const scene = document.querySelector(".scene");
     const shots = [...document.querySelectorAll(".shot")];
@@ -117,7 +118,7 @@
     const toTop = () => at(0);
     addEventListener("resize", fit);
     fit();
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const wait = heroClock.wait;
     const show = (i) => shots.forEach((s, k) => s.classList.toggle("on", k === i));
     const beat = (name) => { scene.className = "scene" + (name ? " beat-" + name : ""); };
     const cursor = document.querySelector(".cursor");
@@ -167,7 +168,7 @@
         await wait(2000);
       }
     }
-    loop();
+    heroClock.run(loop);
   </script>
 </body>
 </html>

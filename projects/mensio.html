@@ -7,8 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400,0..100,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles.css?v=20261129">
+  <link rel="stylesheet" href="../styles.css?v=20261130w">
+  <style>@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }</style>
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <script>/* Opened from its card on the landing: the page carries on the card's transition (styles.css, data-from-card). (Got ready in the background beforehand, it checks when it's actually shown.) */ (() => { const check = () => { try { const f = JSON.parse(sessionStorage.getItem("fromCard") || "null"), h = document.documentElement; sessionStorage.removeItem("fromCard"); if (f && new URL(f.href).pathname === location.pathname) { h.dataset.fromCard = f.tx; h.style.setProperty("--card-tint", f.tint); h.style.setProperty("--card-deep", f.deep); if (f.from) { h.style.setProperty("--fc-dx", f.from.dx + "px"); h.style.setProperty("--fc-dy", f.from.dy + "px"); h.style.setProperty("--fc-sx", f.from.sx); h.style.setProperty("--fc-sy", f.from.sy); } if (f.vt != null) { window.heroStart = { vt: f.vt, at: f.at }; dispatchEvent(new Event("herostart")); } } } catch {} }; if (document.prerendering) document.addEventListener("prerenderingchange", check, { once: true }); else check(); })();</script>
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -21,7 +23,7 @@
       <div class="grid-12" style="flex:1">
         <main class="content">
           <article class="case-study fade-in d1">
-            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #6FA6EC 48%, #E9F0FC), #E9F0FC 55%, color-mix(in srgb, #24407A 16%, #E9F0FC))"><iframe src="../media/mensio/hero.html?light" title="A chart built in the new chart builder: chart details, Guided Setup and Table, a metric group, date range, groupings, filters and review, then the data pull" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #6FA6EC 48%, #E9F0FC), #E9F0FC 55%, color-mix(in srgb, #24407A 16%, #E9F0FC))"><iframe src="../media/mensio/hero.html?light&v=2" title="A chart built in the new chart builder: chart details, Guided Setup and Table, a metric group, date range, groupings, filters and review, then the data pull" loading="lazy" tabindex="-1"></iframe></div>
 
             <div class="project-measure">
               <h1 class="project-title">Redesigning Mensio's Data Explorer for self-serve analysis</h1>
@@ -30,6 +32,16 @@
                 <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Enterprise Analytics team</p><p class="project-meta-value">Frontend &amp; backend engineers</p></div>
                 <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">June – September 2026</p></div>
                 <div><p class="project-meta-label">Scope</p><p class="project-meta-value">User Research</p><p class="project-meta-value">Product Design</p><p class="project-meta-value">Design QA, Acting PM</p></div>
+              </div>
+              <!-- TL;DR only: the outcome first, for a quick read (the full story keeps it for the end) -->
+              <div data-tldr-only class="tldr-impact">
+                <p class="tldr-impact-line">Customers now build their own charts, with no analyst in the loop.</p>
+                <div class="stats accent">
+                  <div><p class="stat">~10 min</p><p>from question to chart, down from about a day</p></div>
+                  <div><p class="stat">−40%</p><p>custom data requests to analysts</p></div>
+                  <div><p class="stat">3×</p><p>charts built by customers themselves</p></div>
+                </div>
+                <p class="tldr-impact-note">Early signals since the September 2026 launch</p>
               </div>
               <div class="seg tldr-toggle" role="tablist" aria-label="Story length">
                 <button type="button" role="tab" aria-selected="true" data-tldr-mode="short">TL;DR</button>
@@ -406,15 +418,15 @@
                 <p class="project-section-label project-content-text">Impact &amp; reflection</p>
                 <div class="project-content-text"><h2>Customers now build their own charts.</h2></div>
                 <div class="project-content-text"><p>The new chart builder shipped in September 2026. Customers now pull their own data without going through an analyst. They compare date ranges in one chart instead of stitching charts together in Excel, and they know where the exclusion filters are and why they matter.</p></div>
-                <div class="project-content-text">
+                <div data-tldr-hide class="project-content-text">
                   <div class="stats accent">
                     <div><p class="stat">1 day → minutes</p><p>from question to chart</p></div>
                     <div><p class="stat">2 → 1</p><p>people: the customer, with no analyst in the loop</p></div>
                     <div><p class="stat">3 → 1</p><p>tools: Mensio, instead of email, Data Explorer and Excel</p></div>
                   </div>
                 </div>
-                <div class="project-content-text"><p class="pair-label">Early signals</p></div>
-                <div class="project-content-text">
+                <div data-tldr-hide class="project-content-text"><p class="pair-label">Early signals</p></div>
+                <div data-tldr-hide class="project-content-text">
                   <div class="stats accent">
                     <div><p class="stat">−40%</p><p>custom data requests to analysts since launch</p></div>
                     <div><p class="stat">3×</p><p>charts built by customers themselves</p></div>
@@ -439,7 +451,7 @@
       </div>
     </div>
   </div>
-  <script src="../site.js?v=20261121v"></script>
+  <script src="../site.js?v=20261130w"></script>
   <script src="../chat.js?v=20261116u"></script>
 </body>
 </html>

@@ -460,8 +460,12 @@
       if (v.startsWith("before")) el.classList.add("wf");
       app.appendChild(el);
       WIRE[v] && WIRE[v](el);
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("out")));
-      if (current) { const old = current; old.classList.add("out"); setTimeout(() => old.remove(), 500); }
+      // (cut straight to it while the hero is skipping ahead to where its card was, media/hero-clock.js)
+      if (document.documentElement.classList.contains("hero-skip")) { el.classList.remove("out"); current?.remove(); }
+      else {
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("out")));
+        if (current) { const old = current; old.classList.add("out"); setTimeout(() => old.remove(), 500); }
+      }
       current = el;
       return el;
     };
