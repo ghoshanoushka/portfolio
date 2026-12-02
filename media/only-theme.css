@@ -1,0 +1,110 @@
+/* Her elements, shown inside this portfolio's case studies (only.js ?pick=), restyled to sit on its sheet:
+   no tinted or grey fills (the paper shows through), hairline borders, 4px corners, Inter Tight, its ink colours,
+   and its blue as the accent instead of her purple. The screens, recordings and recreated product UI inside keep
+   their own look: only the frames, cards, labels and tabs around them change. */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..900;1,300..900&display=swap");
+
+html.only-clear {
+  --foreground: #121212;
+  --primary: #3462BA;
+  --primary-ink: #2B5199;
+  --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-brand: var(--font-sans);
+  --border-default: rgba(18, 18, 18, .09);
+  --border: rgba(18, 18, 18, .09);
+  --ink-100: #121212;
+  --ink-80: #454543;
+  --ink-55: #666;
+  --ink-45: #6f6f6f;
+  --ink-40: #777;
+  --line: rgba(18, 18, 18, .09);
+}
+html.only-clear body { font-family: var(--font-sans); color: var(--ink-80); }
+
+/* frames: the tinted panel goes, the card inside sits on the paper with a hairline */
+html.only-clear .only-target.panel, html.only-clear .only-target .panel, html.only-clear .only-target.section-fill,
+html.only-clear .only-target .section-fill, html.only-clear .only-target .explore-panel {
+  background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; border-radius: 0 !important;
+}
+html.only-clear .only-target .panel { padding-top: 0 !important; padding-bottom: 0 !important; }
+html.only-clear :is(.panel-card, .figure-media, .expand-pair) {
+  background-color: #fff; border-radius: 4px !important; box-shadow: none !important;
+}
+html.only-clear .figure-media:not(.session) { background-color: transparent; }
+html.only-clear :is(.project-hero, .panel-card, .figure-media)::after { box-shadow: inset 0 0 0 1px var(--border) !important; border-radius: 4px !important; }
+
+/* cards and cells: hairlines instead of fills */
+html.only-clear :is(.stats.accent > div, .rm-cell, .defs.accent div, .flow li, .mission) {
+  background: transparent !important; border-radius: 4px !important; box-shadow: inset 0 0 0 1px var(--border) !important;
+}
+html.only-clear :is(.rm-cell:last-child, .defs.accent div, .mission) { box-shadow: inset 2px 0 0 var(--primary), inset 0 0 0 1px var(--border) !important; }
+html.only-clear :is(.rm-pill, .rm-pill--accent) { background: transparent !important; box-shadow: inset 0 0 0 1px var(--border); }
+html.only-clear .rm-pill--accent { color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent); }
+
+/* numbers and statements in the sheet's type, not her serif */
+html.only-clear :is(.stat, .mission, .stats p:first-child) { font-family: var(--font-sans) !important; font-weight: 600; letter-spacing: -0.02em; }
+html.only-clear .stat { color: var(--primary); }
+html.only-clear .mission { font-size: 1.25rem; line-height: 1.35; color: #121212; }
+
+/* tabs: a hairline pill with the chosen one filled dark, like the sheet's TL;DR / Full story switch */
+html.only-clear :is(.seg, .proto-tabs, .mess-tabs) { background: transparent !important; box-shadow: inset 0 0 0 1px var(--border); }
+html.only-clear :is(.seg, .proto-tabs, .mess-tabs) button { font-family: var(--font-sans); color: #666; }
+html.only-clear :is(.seg, .proto-tabs, .mess-tabs) button:is([aria-selected="true"], [aria-pressed="true"], .on, .active) { background: #121212 !important; color: #fff !important; box-shadow: none !important; }
+
+/* labels, captions */
+html.only-clear :is(.panel-label, figcaption, .proto-cap, .asset-note, .annot-list) { font-family: var(--font-sans); }
+html.only-clear :is(figcaption, .proto-cap, .asset-note) { color: #666; }
+
+/* the rest of her frames and cards: the six-decision bento, customer groups, the analysts' emails, the QA board,
+   the TL;DR impact card */
+html.only-clear :is(.only-target.bento, .only-target .bento) { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
+html.only-clear :is(.bento-tile, .cgp, .mail, .qa-card) { border-radius: 4px !important; box-shadow: inset 0 0 0 1px var(--border) !important; }
+html.only-clear :is(.bento-shot, .bento-tile img) { border-radius: 2px !important; }
+html.only-clear .qa-col { background: transparent !important; border-radius: 4px !important; box-shadow: inset 0 0 0 1px var(--border) !important; }
+html.only-clear .only-target.tldr-impact { border: 0 !important; padding-top: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; border-radius: 0 !important; }
+html.only-clear .tldr-impact-line { font-family: var(--font-sans) !important; font-weight: 600; letter-spacing: -0.02em; color: #121212; }
+html.only-clear .session-mark { border-color: var(--primary) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent) !important; }
+html.only-clear .cx-tabs { background: transparent !important; box-shadow: inset 0 0 0 1px var(--border); border-radius: 999px !important; }
+html.only-clear .cx-tabs button { border-radius: 999px !important; font-family: var(--font-sans); color: #666; }
+html.only-clear .cx-tabs button[aria-selected="true"] { background: #121212 !important; color: #fff !important; box-shadow: none !important; }
+
+/* Denials and AutoML: live prototype frames, the quote spotlight, AutoML's research board and comparison gap,
+   in the same paper, hairlines and 4px corners; her hard-coded purples to the blue */
+html.only-clear .proto { border-radius: 4px !important; background: #fff !important; box-shadow: 0 0 0 1px var(--border) !important; }
+html.only-clear :is(.spot-stage, .spot-stage img) { border-radius: 4px !important; }
+html.only-clear .spot-box { border-radius: 4px !important; }
+html.only-clear .spot-quotes button { border-radius: 4px !important; background: transparent !important; font-family: var(--font-sans) !important; }
+html.only-clear .spot-quotes button[aria-selected="true"] { color: #121212; border-color: color-mix(in srgb, var(--primary) 55%, transparent) !important; box-shadow: inset 2px 0 0 var(--primary); }
+html.only-clear .rb-k { color: var(--primary) !important; }
+html.only-clear .cc-gap { border-radius: 4px !important; box-shadow: inset 0 0 0 1px var(--border), inset 2px 0 0 var(--primary) !important; }
+html.only-clear .cc-gap-h { font-family: var(--font-sans) !important; font-weight: 600; letter-spacing: -0.01em; }
+html.only-clear .cc-gap tr.on td { background: color-mix(in srgb, var(--primary) 7%, transparent) !important; }
+html.only-clear .cc-gap tr.on td:first-child { box-shadow: inset 3px 0 0 var(--primary) !important; }
+html.only-clear .cc-gap tr.on td:last-child { color: var(--primary-ink) !important; }
+html.only-clear .proto-expand { border-radius: 999px; }
+/* screenshots and photos get the 4px corners; round things (persona avatars, dots) keep their circles */
+html.only-clear :is(.expand-pair img, .strip-track figure img, .rb-interview img) { border-radius: 4px !important; }
+
+/* Denials' quote demo: what caused the quote and what we changed, side by side above the screen */
+html.only-clear .spot-why { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 14px 0 2px; border-top: 1px solid var(--border); }
+html.only-clear .spot-why b { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8a8a88; }
+html.only-clear .spot-why div:last-child b { color: var(--primary); }
+html.only-clear .spot-why p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-80); }
+
+/* the playground pages' player: the video's frame at 4px with a hairline instead of a soft shadow, the controls as
+   hairline pills (no grey fill), the progress in the blue */
+html.only-clear .cz-frame { border-radius: 4px !important; box-shadow: 0 0 0 1px var(--border) !important; }
+html.only-clear :is(.cz-play, .cz-sound) { background: transparent !important; box-shadow: inset 0 0 0 1px var(--border); font-family: var(--font-sans); color: #666; }
+html.only-clear :is(.cz-play, .cz-sound):hover { box-shadow: inset 0 0 0 1px rgba(18, 18, 18, .25); color: #121212; }
+html.only-clear .cz-seek input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--primary) var(--p, 0%), rgba(18, 18, 18, .12) var(--p, 0%)); }
+html.only-clear .cz-seek input::-moz-range-track { background: linear-gradient(to right, var(--primary) var(--p, 0%), rgba(18, 18, 18, .12) var(--p, 0%)); }
+html.only-clear .cz-seek input::-webkit-slider-thumb { background: var(--primary); }
+html.only-clear .cz-seek input::-moz-range-thumb { background: var(--primary); }
+html.only-clear .cz-seek input:focus-visible { outline-color: var(--primary); }
+html.only-clear .cz-time { font-family: var(--font-sans); color: #666; }
+html.only-clear .cz-replay { font-family: var(--font-sans); }
+
+/* the light/dark switch stands beside the frame, its top level with the card's, not tucked into the corner */
+html.only-clear .only-target .panel:has(> .mode-switch) { padding-right: 44px !important; }
+html.only-clear .mode-switch { left: auto !important; right: 0 !important; top: var(--ms-top, 0px) !important; }

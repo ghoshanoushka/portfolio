@@ -668,6 +668,8 @@ function initSpotlight() {
     const img = root.querySelector(".spot-stage img");
     const box = root.querySelector(".spot-box");
     const note = root.querySelector(".spot-note");
+    // (each quote's cause and fix, side by side, when the demo has them)
+    const why = (k) => root.querySelector(`[data-why="${k}"]`);
     const btns = [...root.querySelectorAll("[data-box]")];
     const pick = (b) => {
       btns.forEach((x) => x.setAttribute("aria-selected", x === b));
@@ -677,7 +679,8 @@ function initSpotlight() {
         img.classList.add("swap");
         setTimeout(() => { img.src = `${ROOT}${b.dataset.img}`; img.alt = b.dataset.alt || ""; img.classList.remove("swap"); }, 180);
       }
-      note.textContent = b.dataset.note;
+      if (note) note.textContent = b.dataset.note;
+      if (why("fix")) { why("problem").textContent = b.dataset.problem || ""; why("fix").textContent = b.dataset.note; }
     };
     btns.forEach((b) => b.addEventListener("click", () => pick(b)));
     pick(btns[0]);
@@ -1586,6 +1589,8 @@ function initVariablesPanel() {
       : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Play tour`;
     playBtn.setAttribute("aria-pressed", String(playing));
   };
+  // (the next frame, or a timer if the browser holds frames back, as it can inside the case study's frame)
+  const next = (cb) => { let done = false; const go = () => { if (!done) { done = true; cb(performance.now()); } }; requestAnimationFrame(go); setTimeout(go, 50); };
   // Waits ms of tour time, calling tick(fraction) each frame; resolves false if the tour stopped.
   const wait = (ms, id, tick) => new Promise((resolve) => {
     const start = performance.now();
@@ -1596,9 +1601,9 @@ function initVariablesPanel() {
       elapsed = base + f * ms;
       bar.style.width = `${(elapsed / duration) * 100}%`;
       tick?.(f);
-      f < 1 ? requestAnimationFrame(frame) : resolve(true);
+      f < 1 ? next(frame) : resolve(true);
     };
-    requestAnimationFrame(frame);
+    next(frame);
   });
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
   const tour = async () => {
@@ -1632,7 +1637,9 @@ function initVariablesPanel() {
   renderCols();
   renderTable();
   setButton();
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // (shown on its own inside the case study's frame, it just plays: the frame's visibility isn't reliable in there)
+  if (document.documentElement.classList.contains("only")) play();
+  else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible && !userPaused) play();

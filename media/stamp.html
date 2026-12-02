@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stamp</title>
+<!-- A work card's thumbnail, inside the original's perforated stamp frame (1040x650, picture window at
+     37,37 – 1001,613). stamp.html?p=<mensio|deploy|denials|automl>. Looks to choose between (side-nav.js keeps the
+     choice from ?thumb=, in localStorage "an-thumb"):
+       duo      (the default) the live hero, printed in two inks of the project's colours as it plays
+       live     the project's hero animation from her portfolio, on its gradient (laid out at 1456px and scaled in)
+       still    one moment of the hero, cropped in close (images/work/<slug>/still.jpg)
+       duotone  the same moment printed in two inks of the project's colours (duotone.jpg)
+       type     the project's tagline from her home page cards, in the serif, on its gradient
+       plain    the live hero without the stamp: a plain paper edge -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/redaction-10@5.0.0/index.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  .stage { position: absolute; left: 0; top: 0; width: 1040px; height: 650px; transform-origin: 0 0; }
+  .window { position: absolute; left: 37px; top: 37px; width: 964px; height: 576px; overflow: hidden; }
+  .window iframe { position: absolute; left: 0; top: 0; width: 1456px; border: 0; transform-origin: 0 0; background: transparent; }
+  .window img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .window iframe { transition: opacity .4s; }
+  .frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .plain .window { inset: 0; width: auto; height: auto; border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(18, 18, 18, .12); }
+  .plain .frame { display: none; }
+  .type .window { display: flex; flex-direction: column; justify-content: space-between; padding: 64px 72px; box-sizing: border-box; color: #fff; }
+  .type small { font: 600 26px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
+  .type h1 { margin: 0; font: 400 104px/1.02 "Redaction 10", "Iowan Old Style", "Times New Roman", serif; letter-spacing: -0.02em; }
+</style>
+</head>
+<body>
+<!-- the two-ink print: grey, contrast lifted a little, then dark ink for shadows and the project's tint for highlights -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="duo" color-interpolation-filters="sRGB">
+  <feColorMatrix id="sat" type="saturate" values="0"/>
+  <feComponentTransfer id="lift"><feFuncR type="linear" slope="1.15" intercept="-.08"/><feFuncG type="linear" slope="1.15" intercept="-.08"/><feFuncB type="linear" slope="1.15" intercept="-.08"/></feComponentTransfer>
+  <feComponentTransfer id="inks"><feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer>
+</filter></svg>
+<div class="stage"><div class="window"></div><img class="frame" src="/media/stamp-frame.png" alt=""></div>
+<script>
+  const p = new URLSearchParams(location.search).get("p");
+  let look = "duo";
+  try { look = localStorage.getItem("an-thumb") || look; } catch (e) {}
+  const SLUG = { deploy: "deploy-design-system" }[p] || p;
+  const tint = (c, mid, dark) => `radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, ${c} 48%, ${mid}), ${mid} 55%, color-mix(in srgb, ${dark} 16%, ${mid}))`;
+  const BG = { mensio: tint("#6FA6EC", "#E9F0FC", "#24407A"), deploy: tint("#A493E3", "#ECE8FA", "#4B3699"),
+    denials: tint("#4FC1A6", "#E6F5F1", "#0F5C59"), automl: tint("#8A93AB", "#EEF0F5", "#2B3242") };
+  // her home page cards: two colours and a tagline each
+  const CARD = { mensio: ["#24407A", "#6FA6EC", "Mensio", "Data you can pull yourself"],
+    deploy: ["#4B3699", "#A493E3", "Deploy Design System", "One system for product and marketing"],
+    denials: ["#0F5C59", "#4FC1A6", "Claim Denials", "From denial alert to fix, faster"],
+    automl: ["#2B3242", "#8A93AB", "AutoML Evaluations", "Which model wins?"] };
+  const stage = document.querySelector(".stage"), win = document.querySelector(".window");
+  if (BG[p]) {
+    stage.classList.add(look);
+    if (look === "still" || look === "duotone") {
+      win.innerHTML = `<img src="/images/work/${SLUG}/${look === "still" ? "still" : "duotone"}.jpg" alt="">`;
+    } else if (look === "type") {
+      const [a, b, name, line] = CARD[p];
+      win.style.background = `linear-gradient(150deg, ${a}, ${b})`;
+      win.innerHTML = `<small>${name}</small><h1>${line}</h1>`;
+    } else {
+      if (look === "duo") {
+        // (the inks are the project's home page card colours: the dark one, and its light tint)
+        const INKS = { mensio: ["#24407A", "#E9F0FC"], deploy: ["#4B3699", "#ECE8FA"], denials: ["#0F5C59", "#E6F5F1"], automl: ["#2B3242", "#EEF0F5"] }[p];
+        const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+        // t = 0 is the two-ink print, t = 1 plain colour: the filter eases between them (on hover, see below)
+        const sat = document.getElementById("sat"), lifts = document.querySelectorAll("#lift > *"), inks = document.querySelectorAll("#inks > *");
+        const paint = (t) => {
+          sat.setAttribute("values", t.toFixed(3));
+          lifts.forEach((f) => { f.setAttribute("slope", (1.15 - .15 * t).toFixed(3)); f.setAttribute("intercept", (-.08 + .08 * t).toFixed(3)); });
+          inks.forEach((f, i) => f.setAttribute("tableValues", `${(ch(INKS[0], i) * (1 - t)).toFixed(3)} ${(ch(INKS[1], i) + (1 - ch(INKS[1], i)) * t).toFixed(3)}`));
+          win.style.filter = t >= 1 ? "none" : "url(#duo)";
+        };
+        let t = 0, goal = 0, last = 0;
+        const step = (now) => {
+          const dt = Math.min(64, now - (last || now)); last = now;
+          t = goal > t ? Math.min(goal, t + dt / 400) : Math.max(goal, t - dt / 400);
+          const e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;   // (ease in-out)
+          paint(e);
+          if (t !== goal) requestAnimationFrame(step); else last = 0;
+        };
+        addEventListener("message", (m) => { if (m.data && "stampHover" in m.data) { goal = m.data.stampHover ? 1 : 0; requestAnimationFrame(step); } });
+        paint(0);
+      }
+      win.style.background = BG[p];
+      // a still of the screen sits under the live hero, so the card is never empty while the hero (re)loads, e.g. after
+      // a case study or blog post has covered it long enough for the hero to be let go (below)
+      win.innerHTML = `<img src="/images/work/${SLUG}/still.jpg" alt="">`;
+      // (the hero runs only while the card can actually be seen: not behind the intro's sky, not scrolled away, not
+      // in a background tab; it fades in over the gradient. Four live heroes under the intro made it lag.)
+      const f = document.createElement("iframe");
+      f.title = ""; f.tabIndex = -1; f.style.opacity = "0";
+      f.addEventListener("load", () => { if (f.src.includes("hero.html")) f.style.opacity = "1"; });
+      win.append(f);
+      const HERO = `/media/${p}/hero.html?light&v=2`;
+      let live = false, off = 0;
+      const run = (yes) => {
+        clearTimeout(off);
+        if (yes && !live) { live = true; f.src = HERO; }
+        // (gone for a few seconds: let it go, so nothing animates out of sight)
+        if (!yes && live) off = setTimeout(() => { live = false; f.style.opacity = "0"; f.src = "about:blank"; }, 3000);
+      };
+      // (on screen, and the topmost thing at the card's middle is the card, not the intro laid over it)
+      const clear = () => {
+        try {
+          const fe = frameElement, d = fe.ownerDocument, r = fe.getBoundingClientRect();
+          const top = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const card = fe.closest('[role="button"]') || fe.parentElement?.parentElement;
+          return !!top && (top === fe || top.contains(fe) || !!card?.contains(top));
+        } catch (e) { return true; }
+      };
+      let seen = false;
+      const check = () => run(seen && !document.hidden && clear());
+      new IntersectionObserver(([e]) => { seen = e.isIntersecting; check(); }, { threshold: .05 }).observe(document.body);
+      document.addEventListener("visibilitychange", check);
+      setInterval(() => { if (seen && !document.hidden) check(); }, 700);
+      // (laid out at 1456px wide and scaled to the window, as her site scales it)
+      const fitHero = () => { const k = win.clientWidth / 1456; Object.assign(f.style, { height: win.clientHeight / k + "px", transform: `scale(${k})` }); };
+      new ResizeObserver(fitHero).observe(win);
+    }
+  }
+  const fit = () => { stage.style.transform = `scale(${innerWidth / 1040})`; };
+  addEventListener("resize", fit);
+  fit();
+</script>
+</body>
+</html>

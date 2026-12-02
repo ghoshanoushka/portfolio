@@ -1,16 +1,17 @@
-// Turns the published pages into plain text for Valentino's system prompt.
+// Turns the published site into plain text for Valentino's system prompt.
 // The GitHub Action runs it on every push and uploads knowledge.txt to Workers KV, where the worker reads it.
 // knowledge.js is the same text bundled into the worker as a fallback; it refreshes whenever the worker is deployed.
-import { readFileSync, writeFileSync } from "node:fs";
+//
+// It reads the built site at the repo root (what make-pages.py exports): her case studies and playground pages
+// (projects/*.html), and the data the app draws everything else from (api/*): About, the project list, the blog,
+// the studio log and the visual diary. Links are written as paths the chat turns into pages on this site.
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PAGES = [
-  "index.html", "about.html", "fun.html",
-  "projects/mensio.html", "projects/deploy-design-system.html", "projects/denials.html", "projects/automl.html",
-  "projects/ctrlz.html", "projects/bumpy.html", "projects/somnia.html", "projects/coverflow.html",
-];
+const read = (p) => readFileSync(path.join(root, p), "utf8");
+const json = (p) => JSON.parse(read(p));
 
 const text = (html) => html
   .replace(/<!--[\s\S]*?-->/g, "")                        // internal notes stay out
@@ -29,20 +30,42 @@ const text = (html) => html
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 
-// Valentino's scripted answers are Anoushka's own words, and cover facts the pages don't (Kolkata, food, the cats)
-const chat = readFileSync(path.join(root, "chat.js"), "utf8");
-const topicsSrc = chat.slice(chat.indexOf("const TOPICS = ["), chat.indexOf("\n  ];", chat.indexOf("const TOPICS = [")) + 5);
-const consts = [...chat.matchAll(/^  const (CAL|LINKEDIN|EMAIL|GITHUB|BEHANCE|RESUME|START|CAT) = .*;$/gm)].map((m) => m[0]).join("\n");
-const link = (href, label) => `[${label}](${href})`;
-const TOPICS = new Function("link", `${consts}\n${topicsSrc}\nreturn TOPICS;`)(link);
-const answers = TOPICS.map((t) => `- On ${t.keys.slice(0, 4).join(", ")}: ${t.html.replace(/<[^>]+>/g, "")}`).join("\n");
+const { projects } = json("api/projects");
+const pages = readdirSync(path.join(root, "projects")).filter((f) => f.endsWith(".html")).sort();
+const line = (p) => `- ${p.title} (${p.category || p.kind}, ${p.year})${p.summary ? `: ${p.summary}` : ""}`;
+const where = (p) => p.kind === "blog" ? `/blog?project=${p.slug}` : pages.includes(`${p.slug}.html`) ? `projects/${p.slug}.html` : "";
+
+// the home page: what's on the site, with where each thing is
+const home = [
+  "Her portfolio has four parts: About, Work (case studies), Playground (hackathons, concepts and side projects) and the Blog (scribbled thoughts).",
+  ...["work", "play", "blog"].map((kind) => {
+    const list = projects.filter((p) => p.kind === kind);
+    const name = { work: "Work", play: "Playground", blog: "Blog posts" }[kind];
+    return `\n## ${name}\n` + list.map((p) => `${line(p)}${where(p) ? ` Link: ${where(p)}` : ""}`).join("\n");
+  }),
+].join("\n");
+
+// the blog posts, in full
+const md = (s) => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/\*\*?([^*]+)\*\*?/g, "$1");
+const blog = projects.filter((p) => p.kind === "blog").map((p) => `<page path="/blog?project=${p.slug}">\n# ${p.title}\n` +
+  (p.blocks || []).map((b) => b.type === "text" ? md(b.body) : b.type === "image" ? `[image: ${b.image.alt}]` : b.heading || "").filter(Boolean).join("\n\n") +
+  "\n</page>");
+
+const about = json("api/admin/profile-knowledge").knowledgeBase;
+const log = json("api/work-logs").logs.map((l) => `- ${l.entry}`).join("\n");
+const diary = json("api/visual-diary").frames.map((f) => `- ${f.date}: ${f.caption}`).join("\n");
 
 const out = [
-  ...PAGES.map((p) => `<page path="${p}">\n${text(readFileSync(path.join(root, p), "utf8"))}\n</page>`),
-  `<scripted_answers note="Anoushka's own answers, written for Valentino">\n${answers}\n</scripted_answers>`,
+  `<page path="index.html">\n${home}\n</page>`,
+  `<page path="about.html">\n${about}\n</page>`,
+  ...pages.map((p) => `<page path="projects/${p}">\n${text(read(`projects/${p}`))}\n</page>`),
+  ...blog,
+  `<studio_log note="what she's been working on lately, newest first">\n${log}\n</studio_log>`,
+  `<visual_diary note="photos on her About page: place, and her caption">\n${diary}\n</visual_diary>`,
+  `<scripted_answers note="Anoushka's own answers, written for Valentino">\n${read("worker/answers.md").trim()}\n</scripted_answers>`,
   // Facts she has confirmed that aren't on the pages. Edit worker/facts.md to add more.
-  `<facts>\n${readFileSync(path.join(root, "worker/facts.md"), "utf8").trim()}\n</facts>`,
+  `<facts>\n${read("worker/facts.md").trim()}\n</facts>`,
 ].join("\n\n");
 writeFileSync(path.join(root, "worker/knowledge.txt"), out);
 writeFileSync(path.join(root, "worker/src/knowledge.js"), `// Generated by build-knowledge.mjs. Do not edit by hand.\nexport default ${JSON.stringify(out)};\n`);
-console.log(`${PAGES.length} pages + ${TOPICS.length} answers, ${out.length} characters`);
+console.log(`${pages.length} pages + ${projects.filter((p) => p.kind === "blog").length} posts, ${out.length} characters`);

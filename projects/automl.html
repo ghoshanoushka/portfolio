@@ -16,7 +16,73 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:image" content="https://www.anoushkaghosh.com/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-</head>
+<script>// "Show only this": a copy of one of her project pages shows just one of its elements, run by her own page code
+// (so it behaves exactly as on her site), in light theme. The case study embeds these.
+//   ?pick=<section id>:<n>   the section's nth child (from 0), on a clear background, at w= (her column, 656px),
+//                            centred, and scaled down only if the frame is narrower
+//   ?only=<css selector>     that element, on white
+//   &tldr                    her page in TL;DR mode
+(() => {
+  const q = new URLSearchParams(location.search);
+  const pickBy = q.get("pick"), sel = q.get("only");
+  if (!pickBy && !sel) return;
+  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
+  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  document.documentElement.dataset.theme = "light";
+  document.documentElement.classList.add("only");
+  // (picked elements take this portfolio's look: media/only-theme.css)
+  if (pickBy) {
+    document.documentElement.classList.add("only-clear");
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/media/only-theme.css" }));
+  }
+  const st = document.createElement("style");
+  st.textContent = `
+    html.only, html.only body { background: #fff !important; overflow: hidden !important; }
+    html.only.only-clear, html.only.only-clear body { background: transparent !important; color-scheme: light; }
+    html.only body { visibility: hidden; }
+    html.only .only-target { visibility: visible; position: fixed !important; top: 0; max-width: none !important;
+      margin: 0 !important; z-index: 2147483647; }
+    html.only:not(.only-clear) .only-target { border-radius: 0 !important; box-shadow: none !important; }
+    html.only:not(.only-clear) .only-target::before, html.only:not(.only-clear) .only-target::after { display: none !important; }
+    html.only :is(.sidebar, .lamp, .lamp-light, .vc-tree, .vc-pick, .vc-panel, .to-top, .next-project, .best-web) { display: none !important; }`;
+  document.head.append(st);
+  const find = () => {
+    if (sel) return document.querySelector(sel);
+    if (!/^[\w-]+:\d+$/.test(pickBy)) return document.querySelector(pickBy);   // (or a css selector)
+    const [id, n] = pickBy.split(":");
+    return document.getElementById(id)?.children[+n] || null;
+  };
+  const pick = () => {
+    const t = find();
+    if (!t) return false;
+    t.classList.add("only-target");
+    // (a filter or transform on a parent, like the article's blur fade-in, would pin the element to that parent
+    // instead of the frame, off screen; clear them)
+    for (let e = t.parentElement; e; e = e.parentElement)
+      for (const k of ["filter", "transform", "perspective", "contain", "will-change", "backdrop-filter"]) e.style.setProperty(k, "none", "important");
+    // (laid out at the width it has on her page, and scaled down if the frame is narrower; tells the case study
+    // how tall it is, so its frame fits it exactly; side-nav.js listens)
+    const W = +q.get("w") || (pickBy ? 656 : 880);
+    const fit = () => {
+      // (while Coverflow's prototype is out full screen, it fills this frame: the layout waits until it's back)
+      if (document.documentElement.classList.contains("cz-out")) return;
+      const k = Math.min(1, innerWidth / W);
+      const w = pickBy ? W : k < 1 ? W : innerWidth;
+      t.style.setProperty("width", w + "px", "important");
+      t.style.setProperty("left", k < 1 ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
+      Object.assign(t.style, { transform: k < 1 ? `scale(${k})` : "", transformOrigin: "0 0" });
+      // (a light/dark switch lines up with the top of the card beside it)
+      t.querySelectorAll(".panel > .mode-switch").forEach((b) => { const c = b.parentElement.querySelector(".panel-card"); if (c) b.style.setProperty("--ms-top", c.offsetTop + "px"); });
+      parent.postMessage({ onlyHeight: Math.ceil(t.offsetHeight * k) }, "*");
+    };
+    addEventListener("resize", fit);
+    new ResizeObserver(fit).observe(t);
+    [400, 1500].forEach((ms) => setTimeout(fit, ms));   // (her page adds the light/dark switches after load)
+    return true;
+  };
+  if (!pick()) addEventListener("DOMContentLoaded", pick);
+})();
+</script></head>
 <body data-root="../" data-page="project" data-title="AutoML Evaluations">
   <!-- Every screen is recreated in media/automl/app.html. Layouts follow the old Hive Compare Models page and the shipped Evaluations pages; the pet-photo evaluations and their numbers are made up. -->
   <div class="shell">
@@ -173,6 +239,6 @@
     }));
   </script>
   <script src="../site.js?v=20261130w"></script>
-  <script src="../chat.js?v=20261116u"></script>
+  
 </body>
 </html>

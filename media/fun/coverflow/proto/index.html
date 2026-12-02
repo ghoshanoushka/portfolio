@@ -350,10 +350,64 @@
       textContent: "html.cz-out *:has(> .cz-frame.cz-out), html.cz-out *:has(.cz-frame.cz-out) { transform: none !important; scale: none !important; translate: none !important; rotate: none !important; filter: none !important; backdrop-filter: none !important; contain: none !important; will-change: auto !important; } .cz-frame.cz-out { position: fixed !important; z-index: 2147483000; margin: 0 !important; aspect-ratio: auto !important; scale: none !important; transform: none !important; } html.cz-out :is(.site-head, .lamp, .lamp-light, .vc-tree, .vc-pick, .to-top, .next-project, .sidebar) { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s !important; } html.cz-back :is(.site-head, .lamp, .vc-tree, .to-top.show, .next-project.show, .sidebar) { animation: cz-chrome-in .35s ease-out; } @keyframes cz-chrome-in { from { opacity: 0; } }" }));
     const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     const EASE = "cubic-bezier(.32, .72, 0, 1)", LIFTED = "0 30px 80px rgba(0, 0, 0, .45)";
-    const pageFs = () => page && (page.fullscreenElement || page.webkitFullscreenElement);
+    // In this portfolio her page is itself shown inside a frame (only.js ?pick=): that frame, in the case study, is
+    // what grows out to fill the screen, from exactly where the prototype is drawn, with the prototype filling it
+    // all the way; and the case study's page is the one that goes full screen.
+    const outer = (() => { try { return page?.documentElement.classList.contains("only") ? page.defaultView.frameElement : null; } catch { return null; } })();
+    const fsDoc = outer ? outer.ownerDocument : page;
+    if (outer && !fsDoc.getElementById("cz-out-style")) fsDoc.head.append(Object.assign(fsDoc.createElement("style"), { id: "cz-out-style",
+      textContent: "html.cz-out *:has(iframe.cz-out) { transform: none !important; scale: none !important; translate: none !important; rotate: none !important; filter: none !important; backdrop-filter: none !important; contain: none !important; will-change: auto !important; } iframe.cz-out { position: fixed !important; z-index: 2147483600; margin: 0 !important; max-width: none !important; aspect-ratio: auto !important; overflow: hidden; } html.cz-out .an-nav { opacity: 0 !important; pointer-events: none !important; }" }));
+    const pageFs = () => fsDoc && (fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement);
     // (once full screen has finished resizing the window: no change in its size for a few frames)
-    const steady = () => new Promise((res) => { let last = "", same = 0; const tick = () => { const s = `${page.defaultView.innerWidth}x${page.defaultView.innerHeight}`; same = s === last ? same + 1 : 0; last = s; same >= 6 ? res() : requestAnimationFrame(tick); }; tick(); });
+    const steady = () => new Promise((res) => { let last = "", same = 0; const tick = () => { const s = `${fsDoc.defaultView.innerWidth}x${fsDoc.defaultView.innerHeight}`; same = s === last ? same + 1 : 0; last = s; same >= 6 ? res() : requestAnimationFrame(tick); }; tick(); });
+    // (embedded: the case study's frame starts as exactly the prototype's box, with the prototype filling it, then
+    // grows to the screen; on the way back it shrinks to where the prototype sits, and the page takes it back)
+    const fillPage = (on) => {
+      page.documentElement.classList.toggle("cz-out", on); host.classList.toggle("cz-out", on);
+      Object.assign(host.style, on ? { left: "0px", top: "0px", width: "100%", height: "100%" } : { left: "", top: "", width: "", height: "" });
+      // (the case study's frame does the rounding while it's out)
+      on ? host.style.setProperty("border-radius", "0px", "important") : host.style.removeProperty("border-radius");
+    };
+    const growOuter = async () => {
+      const T = fsDoc, o = outer.getBoundingClientRect(), h = host.getBoundingClientRect(), radius = getComputedStyle(host).borderRadius;
+      const r = { left: o.left + h.left, top: o.top + h.top, width: h.width, height: h.height };
+      const spot = Object.assign(T.createElement("div"), { className: "cz-spot" });
+      spot.style.cssText = `width:${o.width}px;height:${o.height}px;max-width:100%`;
+      outer.before(spot);
+      // (the frame's own size in the case study, which it gets back: its height is set to fit what it shows)
+      const own = Object.fromEntries(["left", "top", "width", "height", "borderRadius"].map((k) => [k, outer.style[k]]));
+      out = { spot, radius, own, at: { x: h.left / o.width, y: h.top / o.height, w: h.width / o.width, h: h.height / o.height } };
+      T.documentElement.classList.add("cz-out"); outer.classList.add("cz-out");
+      Object.assign(outer.style, { ...box(r), borderRadius: radius });
+      fillPage(true);
+      const full = { left: "0px", top: "0px", width: `${T.documentElement.clientWidth}px`, height: `${T.defaultView.innerHeight}px` };
+      await outer.animate([{ ...box(r), borderRadius: radius, boxShadow: "0 0 0 rgba(0, 0, 0, 0)" }, { ...full, borderRadius: "0px", boxShadow: LIFTED }], { duration: still ? 0 : 520, easing: EASE, fill: "forwards" }).finished;
+      Object.assign(outer.style, { left: "0px", top: "0px", width: "100%", height: "100%", borderRadius: "0px" });
+      outer.getAnimations().forEach((a) => a.cancel());
+    };
+    const shrinkOuter = async () => {
+      const T = fsDoc, { spot, radius, own, at } = out; out = null;
+      const from = outer.getBoundingClientRect();
+      // (where the frame sits in the case study, measured before a frame is drawn; the prototype's box in it)
+      const keep = { ...outer.style };
+      T.documentElement.classList.remove("cz-out"); outer.classList.remove("cz-out"); spot.hidden = true;
+      Object.assign(outer.style, own);
+      const o = outer.getBoundingClientRect();
+      T.documentElement.classList.add("cz-out"); outer.classList.add("cz-out"); spot.hidden = false;
+      ["left", "top", "width", "height", "borderRadius"].forEach((k) => (outer.style[k] = keep[k]));
+      const to = { left: o.left + at.x * o.width, top: o.top + at.y * o.height, width: at.w * o.width, height: at.h * o.height };
+      await outer.animate([{ ...box(from), borderRadius: "0px", boxShadow: LIFTED }, { ...box(to), borderRadius: radius, boxShadow: "0 0 0 rgba(0, 0, 0, 0)" }], { duration: still ? 0 : 460, easing: EASE, fill: "forwards" }).finished;
+      T.documentElement.classList.remove("cz-out"); outer.classList.remove("cz-out");
+      Object.assign(outer.style, own);
+      fillPage(false);
+      // (the caption under it, which was out of view, fades back in rather than popping)
+      [...host.parentElement.children].filter((e) => e !== host).forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 0 : 260, easing: "ease-out" }));
+      outer.getAnimations().forEach((a) => a.cancel());
+      spot.remove();
+      fsSync();
+    };
     const grow = async () => {
+      if (outer) return growOuter();
       const r = host.getBoundingClientRect(), c = getComputedStyle(host), radius = c.borderRadius, shadow = c.boxShadow;
       const spot = Object.assign(page.createElement("div"), { className: "cz-spot" });
       spot.style.cssText = `height:${host.offsetHeight}px`;
@@ -368,6 +422,7 @@
     };
     const shrink = async () => {
       if (!out) return;
+      if (outer) return shrinkOuter();
       const { spot, radius, shadow } = out; out = null;
       const from = host.getBoundingClientRect();
       // where it will really sit back in the page (with the page's own scale on it), measured before a frame is drawn
@@ -389,8 +444,8 @@
     // its place), then the frame grows to fill it. On the way out it shrinks back first, then leaves full screen.
     fsBtn.addEventListener("click", async () => { const el = doc.documentElement;
       if (host) {
-        if (out) { await shrink(); if (pageFs()) (page.exitFullscreen || page.webkitExitFullscreen).call(page); return; }
-        const pel = page.documentElement;
+        if (out) { await shrink(); if (pageFs()) (fsDoc.exitFullscreen || fsDoc.webkitExitFullscreen).call(fsDoc); return; }
+        const pel = fsDoc.documentElement;
         try { await (pel.requestFullscreen || pel.webkitRequestFullscreen).call(pel); await steady(); } catch {}
         await grow(); return fsSync();
       }
@@ -401,9 +456,9 @@
     });
     const fsSync = () => { const on = !!fsOn() || !!out; fsBtn.querySelector("path").setAttribute("d", on ? FS_OUT : FS_IN); fsBtn.title = on ? "Exit full screen" : "Full screen"; fsBtn.setAttribute("aria-label", fsBtn.title); };
     // out of full screen, by the button or Esc: back into the page
-    const fsChange = () => { fsSync(); if (!fsOn() && !pageFs() && out && !host.getAnimations().length) shrink(); };
+    const fsChange = () => { fsSync(); if (!fsOn() && !pageFs() && out && !host.getAnimations().length && !outer?.getAnimations().length) shrink(); };
     doc.addEventListener("fullscreenchange", fsChange); doc.addEventListener("webkitfullscreenchange", fsChange);
-    page?.addEventListener("fullscreenchange", fsChange); page?.addEventListener("webkitfullscreenchange", fsChange);
+    fsDoc?.addEventListener("fullscreenchange", fsChange); fsDoc?.addEventListener("webkitfullscreenchange", fsChange);
     covers.forEach((el) => el.addEventListener("click", () => { if (moved) return; const i = +el.dataset.i; i === cur ? activate(i) : go(i); }));
     addEventListener("keydown", (e) => {
       if (e.key === "Escape" && out && !fsOn()) return shrink();   // (filling the window without full screen)

@@ -1,4 +1,4 @@
-# Keeps Valentino's knowledge in step with the published site: on every push that changes a page, the chat answers
+# Keeps Valentino's knowledge in step with the published site: on every push that changes a page, the site data, his answers
 # or the facts, it rebuilds the plain text and uploads it to Workers KV. The worker picks it up within a few minutes,
 # with no redeploy. Needs CLOUDFLARE_API_TOKEN (Workers KV Storage: Edit only) and CLOUDFLARE_ACCOUNT_ID in Actions secrets.
 name: Update Valentino's knowledge
@@ -6,7 +6,7 @@ name: Update Valentino's knowledge
 on:
   push:
     branches: [main]
-    paths: ["*.html", "projects/**", "chat.js", "worker/facts.md", "worker/build-knowledge.mjs", ".github/workflows/valentino.yml"]
+    paths: ["projects/**", "api/**", "worker/facts.md", "worker/answers.md", "worker/build-knowledge.mjs", ".github/workflows/valentino.yml"]
   workflow_dispatch:
 
 concurrency: valentino-knowledge

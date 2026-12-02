@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live demo</title>
+<!-- Shows a demo built at a fixed width (w=, default 1456) scaled to fit this frame, as the portfolio's
+     scaled frames do. fit.html?src=<page>&w=1456&ar=<width/height> -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<iframe id="demo" title="Live demo" allow="fullscreen"></iframe>
+<script>
+  const q = new URLSearchParams(location.search), frame = document.getElementById("demo");
+  const W = +q.get("w") || 1456, ar = +q.get("ar") || 1.6;
+  const src = q.get("src") || "";
+  // only this site's own demos
+  if (src.startsWith("/media/")) frame.src = src;
+  // (the gradient behind each case study's hero, as on her project pages)
+  const tint = (c, mid, dark) => `radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, ${c} 48%, ${mid}), ${mid} 55%, color-mix(in srgb, ${dark} 16%, ${mid}))`;
+  const BG = { mensio: tint("#6FA6EC", "#E9F0FC", "#24407A"), deploy: tint("#A493E3", "#ECE8FA", "#4B3699"),
+    denials: tint("#4FC1A6", "#E6F5F1", "#0F5C59"), automl: tint("#8A93AB", "#EEF0F5", "#2B3242") };
+  if (BG[q.get("bg")]) { document.documentElement.style.background = document.body.style.background = BG[q.get("bg")]; frame.style.background = "transparent"; }
+  const fit = () => {
+    const k = innerWidth / W;
+    Object.assign(frame.style, { width: W + "px", height: Math.round(W / ar) + "px", transform: `scale(${k})` });
+  };
+  addEventListener("resize", fit);
+  fit();
+</script>
+</body>
+</html>
