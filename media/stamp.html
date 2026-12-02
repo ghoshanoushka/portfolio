@@ -41,6 +41,7 @@
   const p = new URLSearchParams(location.search).get("p");
   let look = "duo";
   try { look = localStorage.getItem("an-thumb") || look; } catch (e) {}
+  const PHONE = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   const SLUG = { deploy: "deploy-design-system" }[p] || p;
   const tint = (c, mid, dark) => `radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, ${c} 48%, ${mid}), ${mid} 55%, color-mix(in srgb, ${dark} 16%, ${mid}))`;
   const BG = { mensio: tint("#6FA6EC", "#E9F0FC", "#24407A"), deploy: tint("#A493E3", "#ECE8FA", "#4B3699"),
@@ -87,6 +88,9 @@
       // a still of the screen sits under the live hero, so the card is never empty while the hero (re)loads, e.g. after
       // a case study or blog post has covered it long enough for the hero to be let go (below)
       win.innerHTML = `<img src="/images/work/${SLUG}/still.jpg" alt="">`;
+      // (phones keep the still: four live heroes under the two-ink filter ran an iPhone out of memory and Safari
+      // reloaded the page until it gave up)
+      if (!PHONE) {
       // (the hero runs only while the card can actually be seen: not behind the intro's sky, not scrolled away, not
       // in a background tab; it fades in over the gradient. Four live heroes under the intro made it lag.)
       const f = document.createElement("iframe");
@@ -118,6 +122,7 @@
       // (laid out at 1456px wide and scaled to the window, as her site scales it)
       const fitHero = () => { const k = win.clientWidth / 1456; Object.assign(f.style, { height: win.clientHeight / k + "px", transform: `scale(${k})` }); };
       new ResizeObserver(fitHero).observe(win);
+      }
     }
   }
   const fit = () => { stage.style.transform = `scale(${innerWidth / 1040})`; };
