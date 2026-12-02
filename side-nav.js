@@ -437,6 +437,14 @@
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 })();
 
+// On phones the landing note's Flip sits just above the card's top-right corner, on the sky, so it doesn't cover the
+// stamp in that corner
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "@media (max-width:1023px){button[aria-label^='Flip card']{top:auto!important;bottom:calc(100% + 4px);right:-6px!important;color:rgba(255,255,255,.82)!important}}";
+  document.head.append(css);
+})();
+
 // Ask Tino, straight from the page to Valentino's worker (no server in between, so it works on GitHub Pages). The
 // app calls window.__askTino instead of POSTing to /api/ask (make-mine.py); this answers in the app's shape,
 // { text, suggestions }. Tino keeps the conversation (his last few turns) for follow-up questions, and his links
