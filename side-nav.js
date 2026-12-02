@@ -241,6 +241,49 @@
   watch();
 })();
 
+// Case study parts (iframes of projects/<slug>.html?pick=...) each load a whole page, so a fast scroll outran them and
+// left gaps. On desktop each frame shows a picture of itself (content/tools/bake-picks.mjs) until its live part has
+// loaded; the two look the same, so the swap doesn't show.
+(() => {
+  if (!matchMedia("(min-width: 1024px)").matches) return;
+  const name = (src) => decodeURIComponent(src).replace(/^.*\/projects\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+  fetch("/media/picks/index.json?v=1").then((r) => r.json()).then((list) => {
+    const have = new Set(list);
+    const cover = (f) => {
+      // (the reader reuses a frame for the other layout by changing its address: a new address wins over a parked one)
+      const cur = f.getAttribute("src") || "";
+      if (/pick=/.test(cur) && f.dataset.parked && f.dataset.parked !== cur) delete f.dataset.parked;
+      const src = /pick=/.test(cur) ? cur : f.dataset.parked || "";
+      if (f.dataset.pk === src || !/pick=/.test(src)) return;
+      f.style.removeProperty("background");
+      f.dataset.pk = src;
+      const n = name(src);
+      if (!have.has(n)) return;
+      try { if (f.contentDocument?.readyState === "complete" && /pick=/.test(f.contentWindow.location.href)) return; } catch (e) {}
+      const url = `/media/picks/${n}.webp?v=1`;
+      const im = new Image(); im.fetchPriority = "high"; im.src = url;
+      f.style.setProperty("background", `url("${url}") 0 0 / 100% 100% no-repeat`, "important");
+      const done = () => { if ((f.getAttribute("src") || "") === src) setTimeout(() => f.style.removeProperty("background"), 400); };
+      f.addEventListener("load", done);
+      // (the live part loads only once it's within about a screen of view, so ten whole pages don't all load at once)
+      if (!f.dataset.parked) { f.dataset.parked = src; f.setAttribute("src", "about:blank"); }
+      f.dataset.near = 1;
+    };
+    let ask = 0;
+    const near = () => { ask = 0; document.querySelectorAll("iframe[data-near][data-parked]").forEach((f) => {
+      const r = f.getBoundingClientRect();
+      if (!r.width || r.top > innerHeight + 1000 || r.bottom < -1000) return;
+      const s = f.dataset.parked; delete f.dataset.parked; f.setAttribute("src", s);
+    }); };
+    const soon = () => { ask ||= requestAnimationFrame(near); };
+    addEventListener("scroll", soon, { capture: true, passive: true });
+    setInterval(soon, 500);
+    const scan = () => document.querySelectorAll('iframe[src*="pick="], iframe[data-parked*="pick="]').forEach(cover);
+    new MutationObserver(() => { scan(); soon(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    scan(); soon();
+  }).catch(() => {});
+})();
+
 // Blog stamp strips (content/blog/*/make.py): each stamp opens its picture large, in a faded stamp frame (translucent
 // paper, perforated edge), and it sticks down and peels off like a real stamp: a fold line sweeps diagonally across;
 // past the fold the stamp is turned back over itself (its paper back showing, lit at the fold), and the curl shades the
