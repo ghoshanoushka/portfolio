@@ -213,6 +213,18 @@
     b.addEventListener("click", (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); sync(v, b); });
     ["loadstart", "volumechange"].forEach((ev) => v.addEventListener(ev, () => { if (ev === "loadstart") v.muted = true; sync(v, b); }));
     holder.append(b); sync(v, b);
+    // on the same line as "Back to playground" (still over the frame's right edge); if that link is far above the
+    // frame, the button goes under the video on the right instead
+    const align = () => {
+      if (over || !b.isConnected) return;
+      const back = [...document.querySelectorAll("button")].find((e) => e.textContent.trim() === "←Back to playground" && e.offsetParent);
+      if (!back) return;
+      const br = back.getBoundingClientRect(), hr = holder.getBoundingClientRect();
+      const top = br.top + br.height / 2 - hr.top - b.offsetHeight / 2;
+      Object.assign(b.style, top > -60 ? { top: top + "px", bottom: "auto" } : { top: "calc(100% + 10px)", bottom: "auto" });
+    };
+    addEventListener("resize", align); v.addEventListener("loadstart", () => setTimeout(align, 50));
+    [0, 300, 800, 1500].forEach((t) => setTimeout(align, t));
   };
   const scan = () => {
     document.querySelectorAll(".snd").forEach((b) => b._v && !b._v.isConnected && b.remove());   // (its video was swapped out)
