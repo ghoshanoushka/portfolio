@@ -241,6 +241,15 @@
   watch();
 })();
 
+// The visual diary's film strips pause on hover. A tap on a phone leaves the strip "hovered" until the next tap
+// elsewhere, so it stayed frozen: on touch screens a strip pauses while a finger is on it, or while one of its photos
+// is tapped open in colour.
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "@media (hover: none){.visual-diary-marquee-left:hover:not(:active):not([style*=paused]),.visual-diary-marquee-right:hover:not(:active):not([style*=paused]),.visual-diary-marquee-left-slow:hover:not(:active):not([style*=paused]){animation-play-state:running!important}}";
+  document.head.append(css);
+})();
+
 // Case study parts (iframes of projects/<slug>.html?pick=...) each load a whole page, so a fast scroll outran them and
 // left gaps. On desktop each frame shows a picture of itself (content/tools/bake-picks.mjs) until its live part has
 // loaded; the two look the same, so the swap doesn't show.
