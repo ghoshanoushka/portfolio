@@ -179,11 +179,15 @@
   watch();
 })();
 
-// Playground preview: the videos with a soundtrack get a sound button (they start muted, as autoplay needs)
+// Playground preview: the videos with a soundtrack get a sound button (they start muted, as autoplay needs), and every
+// project video gets an Enlarge button beside it that plays the video full screen, with controls
 (() => {
+  const PLAY = /\/(images\/play\/[a-z]+|media\/fun\/[a-z]+\/[a-z]+)\.mp4(\?|$)/;
   const HAS_SOUND = /\/(images\/play\/(ctrlz|bumpy|somnia)|media\/fun\/(candle\/candle|tower\/tower|floe\/floe))\.mp4(\?|$)/;
   // Lucide volume-x and volume-2
   const OFF = '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>';
+  // Lucide maximize-2
+  const EXP = '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>';
   const ON = '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>';
   const st = document.createElement("style");
   // (the button sits just above the frame's top-right corner, quiet like "Back to playground", so it never covers the
@@ -212,7 +216,21 @@
     const b = document.createElement("button"); b.type = "button"; b.className = over ? "snd on-video" : "snd"; b._v = v;
     b.addEventListener("click", (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); sync(v, b); });
     ["loadstart", "volumechange"].forEach((ev) => v.addEventListener(ev, () => { if (ev === "loadstart") v.muted = true; sync(v, b); }));
-    holder.append(b); sync(v, b);
+    const e = document.createElement("button"); e.type = "button"; e.className = b.className; e._v = v;
+    e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EXP}</svg>Enlarge`; e.setAttribute("aria-label", "Play the video full screen");
+    e.addEventListener("click", (ev) => {
+      ev.stopPropagation(); v.controls = true; v.play().catch(() => {});
+      const go = v.requestFullscreen || v.webkitRequestFullscreen;
+      if (go) go.call(v).catch?.(() => { v.controls = false; }); else v.webkitEnterFullscreen?.();   // (iPhone: its own player)
+    });
+    const back = () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) v.controls = false; };
+    ["fullscreenchange", "webkitfullscreenchange"].forEach((n) => v.addEventListener(n, back));
+    v.addEventListener("webkitendfullscreen", () => { v.controls = false; v.play().catch(() => {}); });
+    holder.append(e, b); sync(v, b);
+    // Enlarge sits on the same line, just left of the sound button (or in its place when the video has no sound)
+    const pair = () => { e.style.top = b.style.top; e.style.bottom = b.style.bottom; e.style.right = b.hidden ? "" : b.offsetWidth + 18 + "px"; };
+    new MutationObserver(pair).observe(b, { attributes: true, attributeFilter: ["style", "hidden"] });
+    pair();
     // on the same line as "Back to playground" (still over the frame's right edge); if that link is far above the
     // frame, the button goes under the video on the right instead
     const align = () => {
@@ -228,7 +246,7 @@
   };
   const scan = () => {
     document.querySelectorAll(".snd").forEach((b) => b._v && !b._v.isConnected && b.remove());   // (its video was swapped out)
-    document.querySelectorAll("video").forEach((v) => HAS_SOUND.test(v.getAttribute("src") || "") && add(v));
+    document.querySelectorAll("video").forEach((v) => PLAY.test(v.getAttribute("src") || "") && add(v));
   };
   new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
   scan();
@@ -522,6 +540,8 @@
     const slug = href.match(/^(?:\.\.\/|\/)?projects\/([a-z0-9-]+)\.html/)?.[1];
     if (WORK.includes(slug)) return `/work?project=${slug}`;
     if (PLAY.includes(slug)) return `/play?project=${slug}`;
+    const photo = href.match(/^(?:\.\.\/|\/)?about\.html\?photo=([\w-]+)/)?.[1];   // a visual diary photo, opened on arrival
+    if (photo) return `/about?photo=${photo}`;
     if (/^(?:\.\.\/|\/)?about\.html/.test(href)) return "/about";
     if (/^(?:\.\.\/|\/)?fun\.html/.test(href)) return "/play";
     if (/^(?:\.\.\/|\/)?(index\.html)?(#.*)?$/.test(href)) return "/";
@@ -543,4 +563,116 @@
       return { ok: false, json: async () => ({}) };
     }
   };
+})();
+
+// On wide screens the Work sheet stays put (still running off the bottom of the screen, as before) and only its
+// list scrolls inside the paper, so the sheet's edges,
+// its heading and the "behind the scenes" log with its paper clip don't slide away as you scroll.
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `@media (min-width:1024px){
+.ws-scroll{overflow:hidden!important;padding-bottom:0!important}
+.ws-scroll>.ws-fit{height:calc(100vh - 48px)!important}
+.ws-scroll .ws-fit{height:100%!important;min-height:0!important}
+.ws-scroll .ws-col{display:flex!important;flex-direction:column}
+.ws-scroll .ws-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ws-scroll .ws-list::-webkit-scrollbar{display:none}}`;
+  document.head.append(css);
+  const go = () => {
+    const on = location.pathname.replace(/\/$/, "") === "/work" && !new URLSearchParams(location.search).has("project");
+    document.querySelectorAll(".ws-scroll").forEach((s) => { if (!on) s.classList.remove("ws-scroll"); });
+    if (!on) return;
+    const head = [...document.querySelectorAll("h1,h2")].find((h) => h.textContent.trim() === "Work")?.closest(".shrink-0");
+    const list = head?.nextElementSibling, box = head?.parentElement;
+    const scroller = box?.closest('[class*="overflow-y-auto"]');
+    if (!list || !scroller || list.classList.contains("ws-list")) return;
+    for (let e = box; e && e !== scroller; e = e.parentElement) e.classList.add("ws-fit", "ws-col");
+    list.classList.add("ws-list");
+    scroller.classList.add("ws-scroll"); scroller.scrollTop = 0;
+  };
+  new MutationObserver(go).observe(document.documentElement, { childList: true, subtree: true });
+  go();
+})();
+
+// The Work sheet's paper clip. The log's own clip sits under the Work sheet, so while the Work sheet is still
+// (.ws-scroll, see above) it hides and this one takes its place over the sheet's top-left corner: the wire slides
+// over the top edge and its back leg disappears behind the paper, so it grips the Work sheet, the studio log and
+// the welcome note's stamp tucked under it. A click still goes to the original clip.
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `.wclip{position:absolute;width:80px;height:100px;pointer-events:none;display:none}
+.wclip .hit{pointer-events:auto;cursor:pointer}
+.wclip .stamp{transform-box:fill-box;transform-origin:50% 0;transform:rotate(-7deg);transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.wclip:has(.hit:hover) .stamp{transform:rotate(-2deg)}
+@media (prefers-reduced-motion:reduce){.wclip .stamp{transition:none}}`;
+  document.head.append(css);
+  const WIRE = "M 13.5 27 V 12 A 3.5 3.5 0 0 0 6.5 12 V 31.5 A 5 5 0 0 0 16.5 31.5 V 8.5 A 7 7 0 0 0 2.5 8.5 V 29";
+  const EDGE = 9; // where the paper's top edge crosses the clip, in clip units
+  const svg = `<svg width="80" height="100" viewBox="-22 -28 64 80" fill="none" overflow="visible" aria-hidden="true"><defs>
+<filter id="wc-sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx=".5" dy="1" stdDeviation=".7" flood-color="#12161B" flood-opacity=".35"/></filter>
+<linearGradient id="wc-wire" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="22%" stop-color="#D8DCE0"/><stop offset="48%" stop-color="#878F98"/><stop offset="72%" stop-color="#F5F7F8"/><stop offset="100%" stop-color="#636A72"/></linearGradient>
+<clipPath id="wc-above"><rect x="-30" y="-40" width="80" height="${EDGE + 40}"/></clipPath>
+</defs>
+<g transform="translate(-1.5 13)"><g class="stamp"><image href="/media/note-stamp.png?v=5" width="22" height="28.2" filter="url(#wc-sh)"/></g></g>
+<g class="hit" filter="url(#wc-sh)">
+<path d="${WIRE}" stroke="url(#wc-wire)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#wc-above)"/>
+<path d="M 13.5 27 V 12 A 3.5 3.5 0 0 0 6.5 12 V 31.5 A 5 5 0 0 0 16.5 31.5 V ${EDGE}" stroke="url(#wc-wire)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1 ${EDGE} H 20" stroke="transparent" stroke-width="22"/></g></svg>`;
+  const clip = document.createElement("div");
+  clip.className = "wclip"; clip.innerHTML = svg;
+  let orig = null;
+  clip.querySelector(".hit").addEventListener("click", () => orig?.parentElement?.click());
+  const place = () => {
+    const sheet = document.querySelector(".ws-scroll > .ws-fit");
+    orig ||= document.querySelector("svg #clip-wire-shadow-tab")?.closest("svg") || null;
+    if (orig && !orig.isConnected) orig = document.querySelector("svg #clip-wire-shadow-tab")?.closest("svg") || null;
+    const show = !!(sheet && orig && innerWidth >= 1024);
+    if (orig) orig.style.visibility = show ? "hidden" : "";
+    clip.style.display = show ? "block" : "none";
+    if (!show) return;
+    // it lives beside the Work sheet's scroller and copies its z-index, so the Blog sheet covers it when it comes forward
+    // (added only after the app has rendered, never during hydration)
+    const scroller = sheet.parentElement, host = scroller.parentElement;
+    if (clip.previousElementSibling !== scroller) scroller.after(clip);
+    const z = getComputedStyle(scroller).zIndex; if (clip.style.zIndex !== z) clip.style.zIndex = z;
+    const r = sheet.getBoundingClientRect(), h = host.getBoundingClientRect(), k = 80 / 64; // px per clip unit
+    clip.style.left = r.left - h.left - (9.5 + 22) * k + "px";
+    clip.style.top = r.top - h.top + 8 - (EDGE + 28) * k + "px"; // the torn top edge sits ~8px below the sheet box
+  };
+  new MutationObserver(place).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", place);
+  place();
+})();
+
+// /about?photo=<file> (Tino links here) opens that visual diary photo as its colour polaroid, the same as tapping it.
+
+(() => {
+  let done = "";
+  const open = () => {
+    const id = location.pathname.replace(/\/$/, "") === "/about" && new URLSearchParams(location.search).get("photo");
+    if (!id || done === location.search) return;
+    done = location.search;
+    const t0 = Date.now();
+    const phone = innerWidth < 1024;
+    const tryOpen = () => {
+      const copies = [...document.querySelectorAll(`img[src*="/visualdiary/${id}."]`)], cap = copies[0]?.alt;
+      const box = copies[0]?.closest('[class*="overflow-y-auto"]') || document.scrollingElement;   // (the phone page scrolls inside a div)
+      const near = (el) => box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
+      if (!phone) {
+        // wide screens: tapping any copy, even one off screen, brings the diary forward and opens its polaroid
+        if (cap && [...document.querySelectorAll("p,span,div")].some((e) => !e.children.length && e.textContent.trim() === cap && e.getClientRects().length)) return;
+        copies[0]?.closest(".cursor-pointer")?.click();
+      } else if (copies[0]) {
+        // phones: scroll to the strip, wait for the photo to slide into view, then tap it (it stops and shows in colour)
+        near(copies[0]);
+        const seen = copies.find((i) => { const r = i.getBoundingClientRect(); return r.left > 0 && r.right < innerWidth; });
+        if (seen) { seen.closest(".cursor-pointer")?.click(); setTimeout(() => near(seen), 300); return; }
+      }
+      if (Date.now() - t0 < 20000) setTimeout(tryOpen, 250);
+    };
+    setTimeout(tryOpen, 600);
+  };
+  new MutationObserver(open).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("popstate", open);
+  open();
 })();
