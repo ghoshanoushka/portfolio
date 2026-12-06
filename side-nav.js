@@ -571,31 +571,32 @@
 (() => {
   const css = document.createElement("style");
   css.textContent = `@media (min-width:1024px){
-.ws-scroll{overflow:hidden!important;padding-bottom:0!important}
-.ws-scroll>.ws-fit{height:calc(100vh - 48px)!important}
-.ws-scroll .ws-fit{height:100%!important;min-height:0!important}
-.ws-scroll .ws-col{display:flex!important;flex-direction:column}
-.ws-scroll .ws-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.ws-scroll .ws-list::-webkit-scrollbar{display:none}}`;
+[data-ws~=scroll]{overflow:hidden!important;padding-bottom:0!important}
+[data-ws~=scroll]>[data-ws~=fit]{height:calc(100vh - 48px)!important}
+[data-ws~=scroll] [data-ws~=fit]{height:100%!important;min-height:0!important}
+[data-ws~=scroll] [data-ws~=fit]{display:flex!important;flex-direction:column}
+[data-ws~=scroll] [data-ws~=list]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+[data-ws~=scroll] [data-ws~=list]::-webkit-scrollbar{display:none}}`;
   document.head.append(css);
   const go = () => {
-    const on = location.pathname.replace(/\/$/, "") === "/work" && !new URLSearchParams(location.search).has("project");
-    document.querySelectorAll(".ws-scroll").forEach((s) => { if (!on) s.classList.remove("ws-scroll"); });
+    const on = !new URLSearchParams(location.search).has("project");   // (not tied to /work: the note opens onto the Work sheet before the address changes)
+    document.querySelectorAll("[data-ws~=scroll]").forEach((s) => { if (!on) delete s.dataset.ws; });
     if (!on) return;
     const head = [...document.querySelectorAll("h1,h2")].find((h) => h.textContent.trim() === "Work")?.closest(".shrink-0");
     const list = head?.nextElementSibling, box = head?.parentElement;
     const scroller = box?.closest('[class*="overflow-y-auto"]');
-    if (!list || !scroller || list.classList.contains("ws-list")) return;
-    for (let e = box; e && e !== scroller; e = e.parentElement) e.classList.add("ws-fit", "ws-col");
-    list.classList.add("ws-list");
-    scroller.classList.add("ws-scroll"); scroller.scrollTop = 0;
+    if (!list || !scroller) return;
+    // (data attributes, not classes: the app rewrites class names when it re-renders, e.g. as the Blog comes forward)
+    for (let e = box; e && e !== scroller; e = e.parentElement) if (e.dataset.ws !== "fit") e.dataset.ws = "fit";
+    if (list.dataset.ws !== "list") list.dataset.ws = "list";
+    if (scroller.dataset.ws !== "scroll") { scroller.dataset.ws = "scroll"; scroller.scrollTop = 0; }
   };
   new MutationObserver(go).observe(document.documentElement, { childList: true, subtree: true });
   go();
 })();
 
-// The Work sheet's paper clip. The log's own clip sits under the Work sheet, so while the Work sheet is still
-// (.ws-scroll, see above) it hides and this one takes its place over the sheet's top-left corner: the wire slides
+// The Work sheet's paper clip. The log's own clip sits under the Work sheet, so on wide screens it's always hidden
+// (from the first frame, so it never flashes in while the note opens) and this one takes its place over the sheet's top-left corner: the wire slides
 // over the top edge and its back leg disappears behind the paper, so it grips the Work sheet, the studio log and
 // the welcome note's stamp tucked under it. A click still goes to the original clip.
 (() => {
@@ -620,12 +621,18 @@
 <path d="M -1 ${EDGE} H 20" stroke="transparent" stroke-width="22"/></g></svg>`;
   const clip = document.createElement("div");
   clip.className = "wclip"; clip.innerHTML = svg;
+  // (the same drawing for the app's clip, in its own 20 x 42 box: the whole wire shows, as it isn't over the edge yet)
+  const early = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/ id="wc-/g, ' id="wce-').replace(/url\(#wc-/g, "url(#wce-")
+    .replace(' clip-path="url(#wce-above)"', "").replace(/ class="(hit|stamp)"/g, "");
   let orig = null;
   clip.querySelector(".hit").addEventListener("click", () => orig?.parentElement?.click());
   const place = () => {
-    const sheet = document.querySelector(".ws-scroll > .ws-fit");
-    orig ||= document.querySelector("svg #clip-wire-shadow-tab")?.closest("svg") || null;
-    if (orig && !orig.isConnected) orig = document.querySelector("svg #clip-wire-shadow-tab")?.closest("svg") || null;
+    const sheet = document.querySelector("[data-ws~=scroll] > [data-ws~=fit]");
+    // the app's own clip is redrawn in this design the moment it appears (and again whenever the app redraws it), so
+    // the loading moments show it too
+    const fresh = document.querySelector("svg #clip-wire-shadow-tab")?.closest("svg");
+    if (fresh) { fresh.dataset.wc = 1; fresh.innerHTML = early; }
+    if (!orig?.isConnected || fresh) orig = fresh || document.querySelector("svg[data-wc]") || null;
     const show = !!(sheet && orig && innerWidth >= 1024);
     if (orig) orig.style.visibility = show ? "hidden" : "";
     clip.style.display = show ? "block" : "none";
@@ -675,4 +682,13 @@
   new MutationObserver(open).observe(document.documentElement, { childList: true, subtree: true });
   addEventListener("popstate", open);
   open();
+})();
+
+// While the note fades into the page (make-mine.py), the unused 3D fold layer stays hidden, so it can't flash for a frame,
+// and the page fades in over its own light paper colour instead of the app's near-black backdrop
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "[data-note-out] .webgl-fold-stage{visibility:hidden!important}" +
+    "[data-note-out] .bg-\\[\\#07070A\\]{background:#F5F5F5!important;transition:none!important}";
+  document.head.append(css);
 })();

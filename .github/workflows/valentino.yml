@@ -13,6 +13,8 @@ concurrency: valentino-knowledge
 
 jobs:
   upload:
+    # only the published site repo has the built pages; the source repo carries this file too, so it skips there
+    if: github.repository == 'ghoshanoushka/portfolio'
     runs-on: ubuntu-latest
     env:
       NAMESPACE_ID: ca4c54ed3e7148e1a8796dc047b34011
