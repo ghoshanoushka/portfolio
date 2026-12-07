@@ -55,6 +55,40 @@
       div[class*="max-w-[1040px]"][class*="justify-between"] { max-width: none; padding: 0 24px 0 var(--an-back-left, 24px); align-items: flex-start; }
       div[class*="max-w-[1040px]"][class*="justify-between"] > div:last-child { flex-direction: column; align-items: flex-end; gap: 10px; }
       div[class*="max-w-[1040px]"][class*="justify-between"] div[class*="rounded-full"][class*="p-1"] > button { padding: 0 14px; }
+      /* (and the sheet's top edge lines up with their tops, the bar's pt-11) */
+      #inplace-casestudy-content { padding-top: 44px !important; }
+    }
+    /* with Tino's pane open (the reader makes room for it) the buttons above the sheet are icons only: Back keeps its
+       chevron, Ask Tino its sparkle, TL;DR and Full story turn into Lucide zap and book-open; their titles still say what they are */
+    @media (min-width: 1024px) {
+      /* and they stand in the margins beside the sheet, the switch and Ask Tino stacked on the right, so the
+         case study never scrolls under them */
+      [data-modal-scroll][class*="lg:pr-[430px]"] div:has(> div[class*="max-w-[1040px]"][class*="justify-between"]) { padding-left: 0 !important; padding-right: 0 !important; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] div[class*="max-w-[1040px]"][class*="justify-between"] { max-width: none; padding: 0 24px !important; align-items: flex-start; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] div[class*="max-w-[1040px]"][class*="justify-between"] > div:last-child { flex-direction: column; align-items: center; gap: 10px; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] div[class*="max-w-[1040px]"][class*="justify-between"] div[class*="rounded-full"][class*="p-1"] { flex-direction: column; }
+      /* (the sheet's top edge lines up with the tops of Back and the switch: the bar's own top padding, pt-11) */
+      [data-modal-scroll][class*="lg:pr-[430px]"] #inplace-casestudy-content { padding-top: 44px !important; }
+      /* Opening or closing Tino, the sheet eases up or down with his pane (300ms, the app's curve), and the buttons
+         fade in where they now stand once the pane has slid, instead of jumping there (data-tw: Tino has been open, so a project opening
+         doesn't fade its buttons) */
+      #inplace-casestudy-content { transition: padding-top .3s cubic-bezier(0.22,1,0.36,1); }
+      [data-modal-scroll][class*="lg:pr-[430px]"] div[class*="max-w-[1040px]"][class*="justify-between"] > * { animation: tw-in .5s ease-out both; }
+      [data-modal-scroll][data-tw]:not([class*="lg:pr-[430px]"]) div[class*="max-w-[1040px]"][class*="justify-between"] > * { animation: tw-out .5s ease-out both; }
+      /* (no growing or shrinking: they're hidden while the pane slides, then fade in at their new size) */
+      @keyframes tw-in { 0%, 55% { opacity: 0; } }
+      @keyframes tw-out { 0%, 55% { opacity: 0; } }
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title^="Back to work"] { width: 40px; padding: 0; justify-content: center; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title^="Back to work"] > span,
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title="Ask Tino about this project"] > span.whitespace-nowrap { display: none; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title="Ask Tino about this project"] { width: 44px; padding: 0; justify-content: center; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] :is(button[title="TL;DR"], button[title="Full story"]) { width: 40px; padding: 0 !important; font-size: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+      [data-modal-scroll][class*="lg:pr-[430px]"] :is(button[title="TL;DR"], button[title="Full story"])::after {
+        content: ""; position: relative; width: 16px; height: 16px; background: currentColor;
+        -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+      }
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title="TL;DR"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/svg%3E"); }
+      [data-modal-scroll][class*="lg:pr-[430px]"] button[title="Full story"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E"); }
     }
   </style>`;
 
@@ -519,6 +553,13 @@
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 })();
 
+// Once Tino's pane has opened over a project (the reader takes lg:pr-[430px]), the reader is marked data-tw, so its
+// buttons fade back into place when he closes (side-nav css); a project opening without him doesn't fade them
+new MutationObserver(() => {
+  const m = document.querySelector("[data-modal-scroll]");
+  if (m && !m.dataset.tw && m.className.includes("lg:pr-[430px]")) m.dataset.tw = "1";
+}).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+
 // On phones the landing note's Flip sits just above the card's top-right corner, on the sky, so it doesn't cover the
 // stamp in that corner
 (() => {
@@ -565,16 +606,16 @@
   };
 })();
 
-// On wide screens the Work sheet stays put (still running off the bottom of the screen, as before) and only its
-// list scrolls inside the paper, so the sheet's edges,
-// its heading and the "behind the scenes" log with its paper clip don't slide away as you scroll.
+// On wide screens the Work and Blog sheets stay put (still running off the bottom of the screen, as before) and only
+// their lists scroll inside the paper, so the sheets' edges, their headings and the "behind the scenes" log with its
+// paper clip don't slide away as you scroll.
 (() => {
   const css = document.createElement("style");
   css.textContent = `@media (min-width:1024px){
 [data-ws~=scroll]{overflow:hidden!important;padding-bottom:0!important}
 [data-ws~=scroll]>[data-ws~=fit]{height:calc(100vh - 48px)!important}
 [data-ws~=scroll] [data-ws~=fit]{height:100%!important;min-height:0!important}
-[data-ws~=scroll] [data-ws~=fit]{display:flex!important;flex-direction:column}
+[data-ws~=scroll] [data-ws~=col]{display:flex!important;flex-direction:column}
 [data-ws~=scroll] [data-ws~=list]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 [data-ws~=scroll] [data-ws~=list]::-webkit-scrollbar{display:none}}`;
   document.head.append(css);
@@ -582,15 +623,19 @@
     const on = !new URLSearchParams(location.search).has("project");   // (not tied to /work: the note opens onto the Work sheet before the address changes)
     document.querySelectorAll("[data-ws~=scroll]").forEach((s) => { if (!on) delete s.dataset.ws; });
     if (!on) return;
-    // (every Work sheet: the live page's, and the hidden copy the app photographs for the note's unfold)
-    [...document.querySelectorAll("h1,h2")].filter((h) => h.textContent.trim() === "Work").forEach((h) => {
-      const head = h.closest(".shrink-0"), list = head?.nextElementSibling, box = head?.parentElement;
+    // (every Work sheet: the live page's, and the hidden copy the app photographs for the note's unfold; and the Blog
+    // sheet, whose paper is a row beside its binder holes, so its parts keep their own layout and only get the height)
+    [...document.querySelectorAll("h1,h2")].forEach((h) => {
+      const name = h.textContent.trim(), work = name === "Work";
+      if (!work && name !== "Blog") return;
+      const head = work ? h.closest(".shrink-0") : h.parentElement, list = head?.nextElementSibling, box = head?.parentElement;
       const scroller = box?.closest('[class*="overflow-y-auto"]');
       if (!list || !scroller) return;
       // (data attributes, not classes: the app rewrites class names when it re-renders, e.g. as the Blog comes forward)
-      for (let e = box; e && e !== scroller; e = e.parentElement) if (e.dataset.ws !== "fit") e.dataset.ws = "fit";
+      const fit = work ? "fit col" : "fit", sc = work ? "scroll work" : "scroll";
+      for (let e = box; e && e !== scroller; e = e.parentElement) if (e.dataset.ws !== fit) e.dataset.ws = fit;
       if (list.dataset.ws !== "list") list.dataset.ws = "list";
-      if (scroller.dataset.ws !== "scroll") { scroller.dataset.ws = "scroll"; scroller.scrollTop = 0; }
+      if (scroller.dataset.ws !== sc) { scroller.dataset.ws = sc; scroller.scrollTop = 0; }
     });
   };
   new MutationObserver(go).observe(document.documentElement, { childList: true, subtree: true });
@@ -630,7 +675,7 @@
   const place = () => {
     // the app's own clip is redrawn in this design the moment it appears (and again whenever the app redraws it)
     document.querySelectorAll("svg #clip-wire-shadow-tab").forEach((d) => { const o = d.closest("svg"); o.dataset.wc = 1; o.innerHTML = early; });
-    const sheets = [...document.querySelectorAll("[data-ws~=scroll] > [data-ws~=fit]")];
+    const sheets = [...document.querySelectorAll("[data-ws~=work] > [data-ws~=fit]")];
     twins.forEach((c, sc) => { if (!sc.isConnected || !sheets.some((s) => s.parentElement === sc)) { c.remove(); twins.delete(sc); } });
     sheets.forEach((sheet) => {
       const scroller = sheet.parentElement, host = scroller.parentElement, orig = host.querySelector("svg[data-wc]");
