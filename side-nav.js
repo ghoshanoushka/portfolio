@@ -214,7 +214,7 @@
 })();
 
 // Playground preview: the videos with a soundtrack get a sound button (they start muted, as autoplay needs), and every
-// project video gets an Enlarge button beside it that plays the video full screen, with controls
+// project video gets an Expand button beside it that plays the video full screen, with controls
 (() => {
   const PLAY = /\/(images\/play\/[a-z]+|media\/fun\/[a-z]+\/[a-z]+)\.mp4(\?|$)/;
   const HAS_SOUND = /\/(images\/play\/(ctrlz|bumpy|somnia)|media\/fun\/(candle\/candle|tower\/tower|floe\/floe))\.mp4(\?|$)/;
@@ -251,7 +251,7 @@
     b.addEventListener("click", (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); sync(v, b); });
     ["loadstart", "volumechange"].forEach((ev) => v.addEventListener(ev, () => { if (ev === "loadstart") v.muted = true; sync(v, b); }));
     const e = document.createElement("button"); e.type = "button"; e.className = b.className; e._v = v;
-    e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EXP}</svg>Enlarge`; e.setAttribute("aria-label", "Play the video full screen");
+    e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EXP}</svg>Expand`; e.setAttribute("aria-label", "Play the video full screen");
     e.addEventListener("click", (ev) => {
       ev.stopPropagation(); v.controls = true; v.play().catch(() => {});
       const go = v.requestFullscreen || v.webkitRequestFullscreen;
@@ -261,7 +261,7 @@
     ["fullscreenchange", "webkitfullscreenchange"].forEach((n) => v.addEventListener(n, back));
     v.addEventListener("webkitendfullscreen", () => { v.controls = false; v.play().catch(() => {}); });
     holder.append(e, b); sync(v, b);
-    // Enlarge sits on the same line, just left of the sound button (or in its place when the video has no sound)
+    // Expand sits on the same line, just left of the sound button (or in its place when the video has no sound)
     const pair = () => { e.style.top = b.style.top; e.style.bottom = b.style.bottom; e.style.right = b.hidden ? "" : b.offsetWidth + 18 + "px"; };
     new MutationObserver(pair).observe(b, { attributes: true, attributeFilter: ["style", "hidden"] });
     pair();
@@ -538,11 +538,12 @@
   go();
 })();
 
-// While Coverflow's prototype is out full screen (its frame marks the page html.cz-out), the reader's Back and
+// While Coverflow's prototype, or any expanded figure, is out full screen (its frame marks the page html.cz-out), the reader's Back and
 // Ask Tino buttons step aside, and come back when it shrinks into the page
 (() => {
   const css = document.createElement("style");
-  css.textContent = ".cz-aside{opacity:0!important;pointer-events:none!important;transition:opacity .2s}";
+  // (the case study's section list steps aside too, so nothing sits on top of the prototype)
+  css.textContent = ".cz-aside{opacity:0!important;pointer-events:none!important;transition:opacity .2s}html.cz-out :is(.an-nav,div[class*='max-w-[1040px]'][class*='justify-between'],button[aria-label*='Tino' i],button[title*='Tino' i]){opacity:0!important;pointer-events:none!important}";
   document.head.append(css);
   const floating = () => [...document.querySelectorAll("button.pointer-events-auto.rounded-full")]
     .filter((b) => /^(Back|Ask Tino)$/.test(b.textContent.trim()));

@@ -173,6 +173,13 @@
     .wf .hdr .s { display: flex; gap: 10px; align-items: center; }
     .wf .hdr .s i { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.45); }
     .wf .hdr .s span { display: grid; gap: 6px; } .wf .hdr .s span b { width: 70px; height: 9px; border-radius: 4px; background: rgba(255,255,255,.8); } .wf .hdr .s span u { width: 90px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.45); }
+    /* ---------- Hints: a pulsing purple dot on the next thing to try, as in the Mensio and AutoML prototypes ---------- */
+    [data-hint] { position: relative; }
+    [data-hint]::after { content: ""; position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; border-radius: 50%; pointer-events: none; z-index: 5;
+      background: #8F7CD6; box-shadow: 0 0 0 0 rgba(143, 124, 214, .6); animation: hint 1.6s ease-out infinite; }
+    .bar[data-hint]::after { top: auto; bottom: calc(100% + 4px); right: 50%; translate: 50% 0; }
+    @keyframes hint { to { box-shadow: 0 0 0 18px rgba(143, 124, 214, 0); } }
+    @media (prefers-reduced-motion: reduce) { [data-hint]::after { animation: none; } }
   </style>
 </head>
 <body>
@@ -337,6 +344,11 @@
       },
     };
 
+    // The dot moves to the next thing to try, and goes once it's used. None in the hero loop, the autoplaying
+    // cases clip or the still pictures (?state=, ?step=): those are for watching.
+    let hints = true;
+    const hint = (root, el) => { root.querySelectorAll("[data-hint]").forEach((x) => x.removeAttribute("data-hint")); if (hints && el) el.setAttribute("data-hint", ""); };
+
     // ---------- Behaviour per view ----------
     const WIRE = {
       dashboard(root) {
@@ -351,6 +363,10 @@
           b.addEventListener("mouseenter", show); b.show = show;
         });
         chart.addEventListener("mouseleave", () => { tip.classList.remove("on"); root.querySelectorAll(".bar").forEach((x) => x.classList.remove("on")); });
+        // (hover the bars: the dot sits over the tallest one until the pointer reaches the chart)
+        const bars = [...root.querySelectorAll(".bar")];
+        hint(root, bars.reduce((a, b) => (b.offsetHeight > a.offsetHeight ? b : a), bars[0]));
+        chart.addEventListener("pointerenter", () => hint(root, null), { once: true });
       },
 
       cases(root) {
@@ -396,6 +412,8 @@
           const x = e.target.closest("[data-x]"); if (x) { st.filters.splice(+x.dataset.x, 1); draw(); }
         });
         root.api = { panel, st, draw, setFilter: (k, v) => { st.filters = [[k, v]]; draw(); } };
+        hint(root, $("#bFilter", root));
+        root.addEventListener("pointerdown", () => hint(root, null), { once: true });
       },
 
       case(root) {
@@ -412,6 +430,9 @@
         root.querySelectorAll(".mbar").forEach((b) => b.addEventListener("mouseenter", () => pick(+b.dataset.i)));
         root.api = { pick };
         setTimeout(() => pick(5), 50);
+        // (hover a comment: the dot sits on the first one until the pointer reaches the comments or the chart)
+        hint(root, root.querySelector(".cmt"));
+        root.querySelectorAll(".cmt, .mbar").forEach((x) => x.addEventListener("pointerenter", () => hint(root, null), { once: true }));
       },
 
       start(root) {
@@ -430,11 +451,11 @@
           $("#ivList", root).innerHTML = `<table><thead><tr>${["Intervention", "Region", "Billing type", "Root cause", "Status", "Created"].map((h) => `<th style="cursor:default">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr${r === fresh ? ' style="background:var(--blue-soft,#EEF2FF)"' : ""}>${r.map((c, j) => `<td>${j ? c : `<b style="font-weight:500">${c}</b>`}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
         };
         const open = (on) => { $("#ivScrim", root).style.display = on ? "" : "none"; $("#ivPage", root).style.filter = on ? "blur(1px)" : "none"; };
-        const finish = () => { const fresh = [pickd.name || "New intervention", pickd[1] || "", pickd[2] || "", pickd[3] || "", "Not started", "Jul 6"]; IV.unshift(fresh); list(fresh); open(false); };
+        const finish = () => { const fresh = [pickd.name || "New intervention", pickd[1] || "", pickd[2] || "", pickd[3] || "", "Not started", "Jul 6"]; IV.unshift(fresh); list(fresh); open(false); hint(root, null); };
         list();
         $("#ivNew", root).onclick = () => { i = 0; Object.keys(pickd).forEach((k) => delete pickd[k]); draw(); open(true); };
         const draw = () => {
-          if (i === STEPS.length) { wiz.innerHTML = `<div class="done"><div class="tick">✓</div><h2>Intervention created</h2><p>${pickd.name || "New intervention"} · ${pickd[1] || ""} · ${pickd[2] || ""} · ${pickd[3] || ""}</p><button class="btn primary" id="again">Done</button></div>`; $("#again", root).onclick = finish; return; }
+          if (i === STEPS.length) { wiz.innerHTML = `<div class="done"><div class="tick">✓</div><h2>Intervention created</h2><p>${pickd.name || "New intervention"} · ${pickd[1] || ""} · ${pickd[2] || ""} · ${pickd[3] || ""}</p><button class="btn primary" id="again">Done</button></div>`; $("#again", root).onclick = finish; hint(root, $("#again", root)); return; }
           const s = STEPS[i];
           wiz.innerHTML = `<div class="prog">${i + 1} of ${STEPS.length}</div><div class="prog-bar"><i style="width:${((i + 1) / STEPS.length) * 100}%"></i></div><h2>${s.h}</h2><p>${s.p}</p>${s.f || `<div class="opt">${s.opts.map((o) => `<button class="${pickd[i] === o ? "on" : ""}" data-o="${o}">${o}</button>`).join("")}</div>`}<div class="acts"><button class="back" id="bk">${i ? "Back" : "Cancel"}</button><button class="btn primary" id="nx">${i === STEPS.length - 1 ? "Create intervention" : "Next"}</button></div>`;
           const nx = $("#nx", root);
@@ -443,6 +464,11 @@
           if (s.f) { const nm = $("#nm", root); nm.value = pickd.name || ""; nm.oninput = () => { pickd.name = nm.value; nx.disabled = !valid(); }; nx.disabled = !valid(); }
           wiz.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => { pickd[i] = b.dataset.o; wiz.querySelectorAll("[data-o]").forEach((x) => x.classList.toggle("on", x === b)); nx.disabled = false; }));
           nx.onclick = () => { if (valid()) { i++; draw(); } };
+          // (the dot: on the name or an option until one is given, then on Next)
+          const next = () => hint(root, valid() ? nx : s.f ? wiz.querySelector(".field") : wiz.querySelector("[data-o]"));
+          next();
+          if (s.f) $("#nm", root).addEventListener("input", next);
+          wiz.querySelectorAll("[data-o]").forEach((b) => b.addEventListener("click", next));
           $("#bk", root).onclick = () => { if (i) { i--; draw(); } };
         };
         draw();
@@ -492,27 +518,66 @@
 
     // Filtering on a loop, for the Cases section: open Filters, filter to High, sort by dollars, then clear.
     // It stops for good the moment someone clicks into it, so they can try it themselves.
+    // A pulsing dot shows where each step happens: it glides to the control just before the clip uses it. Once
+    // someone clicks in, it waits on Filters as the first thing to try, and goes at their next click.
+    const guide = (() => {
+      const st = document.createElement("style");
+      // (Mensio's hint dot, .gs-hotspots .hint: 10px, lavender, a ring pulsing out to 12px; this page is drawn
+      // scaled down in the case study, so --k, its on-screen scale, keeps the dot that size on screen)
+      st.textContent = `.guide{--k:1;position:absolute;z-index:50;width:calc(10px / var(--k));height:calc(10px / var(--k));margin:calc(-5px / var(--k)) 0 0 calc(-5px / var(--k));border-radius:50%;background:#8F7CD6;box-shadow:0 0 0 0 rgba(143,124,214,.6);pointer-events:none;opacity:0;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),opacity .25s;animation:guide-pulse 1.6s ease-out infinite}
+        .guide.on{opacity:1}
+        @keyframes guide-pulse{to{box-shadow:0 0 0 calc(12px / var(--k)) rgba(143,124,214,0)}}
+        @media (prefers-reduced-motion:reduce){.guide{transition:opacity .25s;animation:none}}`;
+      document.head.append(st);
+      const dot = document.createElement("div"); dot.className = "guide"; document.body.append(dot);
+      return {
+        // (on a control's top-right corner, like a badge, so its label stays readable; on a header, at its right
+        // end beside the label)
+        to(el, end) {
+          if (!el) return;
+          let k = 1; try { k = (window.frameElement?.getBoundingClientRect().width || innerWidth) / innerWidth || 1; } catch (e) {}
+          dot.style.setProperty("--k", k);
+          const r = el.getBoundingClientRect();
+          dot.style.left = `${scrollX + (end ? r.right - 12 / k : r.right - 1 / k)}px`; dot.style.top = `${scrollY + (end ? r.top + r.height / 2 : r.top + 1 / k)}px`;
+          dot.classList.add("on");
+        },
+        hide() { dot.classList.remove("on"); },
+      };
+    })();
+
     async function casesDemo() {
       const v = show("cases");
       let paused = false;
       addEventListener("pointerdown", () => (paused = true), { once: true });
       const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); if (paused) throw 0; };
+      const head = () => $('th[data-k="change"]', v);
       try { for (;;) {
-        await wait(1200);
-        v.api.panel("#pFilter"); await wait(800);
-        $("#fCol", v).value = "pri"; await wait(500);
+        await wait(700);
+        guide.to($("#bFilter", v)); await wait(900);
+        v.api.panel("#pFilter"); await wait(500);
+        guide.to($("#fCol", v)); await wait(600);
+        $("#fCol", v).value = "pri"; await wait(300);
+        guide.to($("#fVal", v)); await wait(500);
         const f = $("#fVal", v); f.value = ""; for (const ch of "High") { f.value += ch; await wait(140); }
-        await wait(600); v.api.panel(null); v.api.setFilter("pri", "High"); await wait(1600);
+        guide.to($("#fApply", v)); await wait(700);
+        v.api.panel(null); v.api.setFilter("pri", "High"); await wait(900);
+        guide.to(head(), true); await wait(900);
         v.api.st.sort = "change"; v.api.st.dir = -1; v.api.draw(); await wait(1400);
+        guide.hide();
         v.api.st.filters = []; v.api.st.sort = "id"; v.api.st.dir = 1; v.api.draw(); await wait(1000);
         v.api.st.sort = "change"; v.api.st.dir = -1; v.api.draw();
-      } } catch { v.api.panel(null); }
+      } } catch {
+        v.api.panel(null);
+        guide.to($("#bFilter", v));
+        addEventListener("pointerdown", () => guide.hide(), { once: true });
+      }
     }
 
     // Still states for the case study's images: ?v=cases&state=filter, ?v=start&step=2 …
     const qs = new URLSearchParams(location.search);
     if (qs.get("scroll")) document.documentElement.classList.add("scroll");
     const v = qs.get("v") || "dashboard";
+    hints = !(v === "tour" || v === "cases-demo" || qs.get("state") || qs.get("step"));
     if (v === "tour") tour();
     else if (v === "cases-demo") casesDemo();
     else {

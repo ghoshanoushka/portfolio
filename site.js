@@ -1358,7 +1358,8 @@ function initExpand() {
   const boards = [...new Set([...foundations, ...EXPAND_BOARDS.flatMap((sel) => [...document.querySelectorAll(sel)])])];
   const shots = EXPAND_SHOTS.flatMap((sel) => [...document.querySelectorAll(sel)]);
   if (!boards.length && !shots.length && !document.querySelector(".mess")) return;
-  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>';
+  // (Lucide maximize-2, as on every Expand: prototypes, boards, playground videos)
+  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';
   const dialog = document.createElement("dialog");
   dialog.className = "expand-dialog";
   dialog.innerHTML = `<button type="button" class="expand-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.x}</svg></button><div class="expand-slot"></div>`;
@@ -1379,9 +1380,10 @@ function initExpand() {
     btn.type = "button";
     btn.className = "expand-btn";
     btn.setAttribute("aria-label", `Expand ${name}`);
-    btn.innerHTML = EXPAND;
+    btn.innerHTML = `${EXPAND}Expand`;
     el.classList.add("expandable");
-    el.append(btn);
+    // (Guided Setup's tabs sit top right, so its button sits in the screen's own bottom-right corner)
+    (el.matches(".gs-panel") && el.querySelector(".gs-flow") || el).append(btn);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (dialog.open) dialog.close();
@@ -2226,6 +2228,67 @@ function initTracker() {
   });
 }
 
+// A pulsing dot on the first thing to try in each interactive figure: a tab not yet open, the carousel's next arrow,
+// a before/after handle, a demo's first control, a light/dark switch. It's Mensio's hint dot (.gs-hotspots .hint)
+// and goes for good once that figure is used: a click, a key, or the pointer over the control (so hover-only figures
+// count too). Figures with their own hints keep them: numbered hotspots, Guided Setup, and the live prototypes
+// (each prototype app shows its own dot on the next step).
+function initHintDots() {
+  const st = document.createElement("style");
+  // (--k: the figure's on-screen scale, so the dot stays 10px on screen when a figure is drawn smaller, as on phones)
+  st.textContent = `.hint-dot{--k:1;position:absolute;z-index:6;width:calc(10px / var(--k));height:calc(10px / var(--k));margin:calc(-5px / var(--k)) 0 0 calc(-5px / var(--k));
+    border-radius:50%;background:#8F7CD6;box-shadow:0 0 0 0 rgba(143,124,214,.6);pointer-events:none;animation:hint-dot 1.6s ease-out infinite}
+    @keyframes hint-dot{to{box-shadow:0 0 0 calc(12px / var(--k)) rgba(143,124,214,0)}}
+    @media (prefers-reduced-motion:reduce){.hint-dot{animation:none}}`;
+  document.head.append(st);
+  const visible = (e) => e && e.getClientRects().length && e.getBoundingClientRect().width > 0;
+  const RULES = [
+    (b) => b.querySelector(".strip-next"),
+    (b) => b.querySelector(".compare-handle"),
+    (b) => b.querySelector(".vp-play"),
+    (b) => [...b.querySelectorAll('[role=tab][aria-selected="false"]')].find(visible),
+    (b) => [...b.querySelectorAll(".cb-btn, .cc-field, .cc-nav-btn, .cb-trigger, .rq-stop:not(.up)")].find(visible),
+    (b) => b.querySelector(".mode-switch"),
+  ];
+  const place = (b, t, dot) => {
+    // (on the control's top-right corner, as Mensio's; in the figure's own units, since a figure in the case study
+    // can be drawn scaled down)
+    const br = b.getBoundingClientRect(), k = br.width / b.offsetWidth || 1;
+    const { right, top } = t.getBoundingClientRect();
+    dot.style.left = `${(right - br.left) / k - 1}px`; dot.style.top = `${(top - br.top) / k + 1}px`;
+  };
+  const add = (b) => {
+    if (b.dataset.hinted || b.querySelector(".hot, .gs-hotspots, .proto, .try, .hint-dot")) return;
+    let t = null;
+    for (const r of RULES) { t = r(b); if (visible(t)) break; t = null; }
+    if (!t) return;
+    b.dataset.hinted = "1";
+    if (getComputedStyle(b).position === "static") b.style.position = "relative";
+    const dot = Object.assign(document.createElement("span"), { className: "hint-dot" });
+    dot.setAttribute("aria-hidden", "true");
+    // (a before/after handle is a thin line that sweeps; the dot rides on it, on the edge of its 36px knob)
+    const rides = t.matches(".compare-handle");
+    if (rides) { Object.assign(dot.style, { left: "calc(50% + 13px)", top: "calc(50% - 13px)" }); t.append(dot); } else b.append(dot);
+    const move = () => {
+      if (!dot.isConnected || !visible(t)) return;
+      dot.style.setProperty("--k", b.getBoundingClientRect().width / b.offsetWidth || 1);
+      if (!rides) place(b, t, dot);
+    };
+    move();
+    const ro = new ResizeObserver(move); ro.observe(b);
+    addEventListener("resize", move);
+    const done = () => { dot.remove(); ro.disconnect(); removeEventListener("resize", move); };
+    ["pointerdown", "keydown", "input"].forEach((ev) => b.addEventListener(ev, done, { once: true }));
+    t.addEventListener("pointerenter", done, { once: true });
+  };
+  // (in the case study each figure is a copy of this page showing just that figure, only.js: only it gets a dot)
+  const scan = () => document.querySelectorAll(".project-content-media, .foundation-row").forEach((b) => {
+    if (document.documentElement.classList.contains("only") && !b.closest(".only-target") && !b.querySelector(".only-target")) return;
+    add(b);
+  });
+  scan(); setTimeout(scan, 600); setTimeout(scan, 1800);   // (light/dark switches and some demos are added after load)
+}
+
 initScaledFrames();
 
 // Safari sends the wheel to whatever embedded page is under the pointer, even a thumbnail that ignores the mouse,
@@ -2266,8 +2329,8 @@ initWheelPassThrough();
 // the prototype on the view that's showing (the autoplaying cases clip opens as the plain, clickable table).
 // Esc, Close or a click on the backdrop shuts it.
 function initProtoExpand() {
-  const ICON_OPEN = '<svg viewBox="0 0 12 12"><path d="M7 1h4v4M5 11H1V7M11 1 7 5M1 11l4-4"/></svg>';
-  const ICON_CLOSE = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+  const ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';   // (Lucide maximize-2)
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';   // (Lucide x)
   document.querySelectorAll(".proto").forEach((box) => {
     const frame = box.querySelector("iframe");
     const btn = document.createElement("button");
@@ -2288,8 +2351,12 @@ function initProtoExpand() {
         case: "Works here: hover a comment to see the month it explains.",
         start: "Works here: fill in each step, then Next and Back.",
       };
-      // ← / → step through the four screens in the same open prototype (the app switches view on a message)
-      const STEPS = [["dashboard", "Spot"], ["cases", "Find"], ["case", "Understand"], ["start", "Fix"]];
+      // ← / → step through the screens in the same open prototype (the app switches view on a message): the
+      // prototype's own tabs, with each tab's caption as the hint; Denials' first prototype has no tabs, so its
+      // four steps are listed here
+      const own = [...(box.parentElement.querySelectorAll("[data-proto-tabs] [role=tab]") || [])];
+      const STEPS = own.length ? own.map((t) => [t.dataset.v, t.textContent.replace(/^\d+\.\s*/, "").trim(), t.dataset.cap])
+        : [["dashboard", "Spot"], ["cases", "Find"], ["case", "Understand"], ["start", "Fix"]];
       let at = Math.max(0, STEPS.findIndex(([v]) => v === url.searchParams.get("v")));
       const hint = document.createElement("p");
       hint.className = "proto-hint";
@@ -2298,8 +2365,8 @@ function initProtoExpand() {
       prev.type = next.type = "button"; prev.className = next.className = "proto-step";
       prev.innerHTML = ARROW("M10 3 5 8l5 5"); next.innerHTML = ARROW("M6 3l5 5-5 5");
       const label = () => {
-        const [v, name] = STEPS[at];
-        hint.textContent = `${at + 1} of ${STEPS.length} · ${name}. ${WORKS[v]}`;
+        const [v, name, cap] = STEPS[at];
+        hint.textContent = cap ? `${at + 1} of ${STEPS.length} · ${cap}` : `${at + 1} of ${STEPS.length} · ${name}. ${WORKS[v]}`;
         prev.setAttribute("aria-label", `Previous screen: ${STEPS[(at + STEPS.length - 1) % STEPS.length][1]}`);
         next.setAttribute("aria-label", `Next screen: ${STEPS[(at + 1) % STEPS.length][1]}`);
       };
@@ -2314,14 +2381,16 @@ function initProtoExpand() {
       const inner = big.querySelector("iframe"), shut = document.createElement("button");
       shut.type = "button"; shut.className = "proto-expand proto-close"; shut.innerHTML = `${ICON_CLOSE}Close`;
       const fit = () => {
-        big.style.width = `${Math.min(innerWidth - 160, innerHeight * .86 * ratio)}px`;   // room either side for the arrows
+        // (room either side for the arrows; on a phone it takes the width, and the arrows go under it)
+        const narrow = innerWidth < 700;
+        big.style.width = `${Math.min(innerWidth - (narrow ? 32 : 160), innerHeight * (narrow ? .7 : .86) * ratio)}px`;
         const scale = big.clientWidth / 1456;
         inner.style.height = `${big.clientHeight / scale}px`; inner.style.transform = `scale(${scale})`;
         // Close sits just above the frame's top-right corner, clear of the app's own header
         const r = big.getBoundingClientRect(); shut.style.left = `${r.right - shut.offsetWidth}px`; shut.style.top = `${r.top - 40}px`;
         hint.style.left = `${r.left}px`; hint.style.top = `${r.top - 34}px`; hint.style.maxWidth = `${r.width - shut.offsetWidth - 24}px`;
-        const mid = r.top + r.height / 2 - 22;
-        prev.style.left = `${r.left - 56}px`; next.style.left = `${r.right + 12}px`; prev.style.top = next.style.top = `${mid}px`;
+        const mid = narrow ? r.bottom + 16 : r.top + r.height / 2 - 22;
+        prev.style.left = `${narrow ? r.left + r.width / 2 - 56 : r.left - 56}px`; next.style.left = `${narrow ? r.left + r.width / 2 + 12 : r.right + 12}px`; prev.style.top = next.style.top = `${mid}px`;
       };
       const onKey = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); };
       const close = () => { backdrop.remove(); big.remove(); shut.remove(); hint.remove(); prev.remove(); next.remove(); document.documentElement.style.overflow = ""; removeEventListener("keydown", onKey); removeEventListener("resize", fit); btn.focus(); };
@@ -2350,6 +2419,7 @@ initTldr();
 initAnnotations();
 initDemoTabs();
 initIcons();
+initHintDots();
 initDemoMenu();
 initCombobox();
 initRangePicker();

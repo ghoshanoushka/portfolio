@@ -57,6 +57,9 @@
     const t = find();
     if (!t) return false;
     t.classList.add("only-target");
+    // (its pictures load now: "lazy" ones off to the side, like a carousel's later steps, never loaded in this frame)
+    const eager = () => t.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = "eager"; });
+    eager(); addEventListener("DOMContentLoaded", eager);
     // (a filter or transform on a parent, like the article's blur fade-in, would pin the element to that parent
     // instead of the frame, off screen; clear them)
     for (let e = t.parentElement; e; e = e.parentElement)
@@ -65,8 +68,8 @@
     // how tall it is, so its frame fits it exactly; side-nav.js listens)
     const W = +q.get("w") || (pickBy ? 656 : 880);
     const fit = () => {
-      // (while Coverflow's prototype is out full screen, it fills this frame: the layout waits until it's back)
-      if (document.documentElement.classList.contains("cz-out")) return;
+      // (while Coverflow's prototype or an Expand is out full screen, it fills this frame: the layout waits until it's back)
+      if (document.documentElement.classList.contains("cz-out") || document.documentElement.classList.contains("pick-out")) return;
       const k = Math.min(1, innerWidth / W);
       const w = pickBy ? W : k < 1 ? W : innerWidth;
       t.style.setProperty("width", w + "px", "important");
@@ -82,6 +85,52 @@
     return true;
   };
   if (!pick()) addEventListener("DOMContentLoaded", pick);
+})();
+
+// Expand, in a picked element: her page opens its large view (a board's dialog, a prototype's overlay) inside this
+// frame, which in the case study is only as big as the element, so it came out the same size. Here the frame
+// first fills the case study's window, then the large view opens at that size; when it closes, the frame goes back
+// to its place (a spacer holds its room meanwhile, so the case study doesn't jump). The reader's Back and Ask Tino
+// step aside while it's out (side-nav.js, html.cz-out).
+(() => {
+  if (!new URLSearchParams(location.search).get("pick")) return;
+  let fe = null;
+  try { fe = window.frameElement; } catch (e) {}
+  if (!fe) return;
+  const T = fe.ownerDocument, html = document.documentElement;
+  const css = document.createElement("style");
+  css.textContent = `
+    html.only.pick-out body > :is(dialog, .proto-backdrop, .proto.is-open, .proto-close, .proto-hint, .proto-step) { visibility: visible; }
+    html.only.pick-out .only-target { visibility: hidden; }
+    html.only.pick-out, html.only.pick-out body { background: transparent !important; }`;
+  document.head.append(css);
+  if (!T.getElementById("pick-out-style")) T.head.append(Object.assign(T.createElement("style"), { id: "pick-out-style", textContent: `
+    html.cz-out *:has(iframe.pick-out) { transform: none !important; scale: none !important; translate: none !important; rotate: none !important; filter: none !important; backdrop-filter: none !important; contain: none !important; will-change: auto !important; }
+    iframe.pick-out { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; margin: 0 !important; z-index: 2147483600 !important; border-radius: 0 !important; }` }));
+  let spot = null, opening = false;
+  const isOpen = () => !!document.querySelector("dialog[open], .proto.is-open");
+  const out = (on) => {
+    if (on === html.classList.contains("pick-out")) return;
+    if (on) {
+      spot = T.createElement("div");
+      spot.style.cssText = `width:${fe.offsetWidth}px;height:${fe.offsetHeight}px;max-width:100%`;
+      fe.before(spot);
+    } else { spot?.remove(); spot = null; }
+    html.classList.toggle("pick-out", on);
+    fe.classList.toggle("pick-out", on);
+    T.documentElement.classList.toggle("cz-out", on);
+    if (!on) dispatchEvent(new Event("resize"));   // (the element lays out at its own size again)
+  };
+  // (the click waits until the frame has grown, then runs, so the large view is sized to the window)
+  addEventListener("click", (e) => {
+    const b = e.target.closest?.(".expand-btn, .proto-expand:not(.proto-close)");
+    if (!b || html.classList.contains("pick-out")) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    out(true); opening = true;
+    setTimeout(() => { opening = false; b.click(); if (!isOpen()) out(false); }, 80);   // (not rAF: it doesn't run in these frames)
+  }, true);
+  new MutationObserver(() => { if (!opening && html.classList.contains("pick-out") && !isOpen()) out(false); })
+    .observe(document.body || html, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
 })();
 </script></head>
 <body data-root="../" data-page="project" data-parent="fun" data-title="Bumpy AI">
@@ -123,7 +172,7 @@
       </div>
     </div>
   </div>
-  <script src="../site.js?v=20261130w"></script>
+  <script src="../site.js?v=20261206a"></script>
   
   <script src="../media/fun/bumpy/bumpy.js"></script>
 </body>
