@@ -576,7 +576,7 @@ new MutationObserver(() => {
 (() => {
   const WORKER = "https://valentino.anoushka.workers.dev";
   const WORK = ["mensio", "deploy-design-system", "denials", "automl"];
-  const PLAY = ["ctrlz", "bumpy", "coverflow", "somnia", "candle", "portfolio", "tower", "floe", "bestof"];
+  const PLAY = ["ctrlz", "bumpy", "coverflow", "somnia", "candle", "portfolio", "tower", "floe"];
   const history = [];
   const link = (href) => {
     const slug = href.match(/^(?:\.\.\/|\/)?projects\/([a-z0-9-]+)\.html/)?.[1];
