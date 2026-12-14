@@ -26,8 +26,7 @@
   const q = new URLSearchParams(location.search);
   const pickBy = q.get("pick"), sel = q.get("only");
   if (!pickBy && !sel) return;
-  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
-  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  // (each element needs the mode it was taken from: her page reads it from this address, see initTldr in site.js)
   document.documentElement.dataset.theme = "light";
   document.documentElement.classList.add("only");
   // (picked elements take this portfolio's look: media/only-theme.css)
@@ -132,7 +131,7 @@
     .observe(document.body || html, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
 })();
 </script></head>
-<body data-root="../" data-page="project" data-title="Deploy">
+<body data-root="../" data-page="project" data-title="Deploy" data-hints="marked">
   <div class="shell">
     <div class="page-margin" style="flex:1;display:flex;flex-direction:column">
       <div class="grid-12" style="flex:1">
@@ -143,9 +142,24 @@
             <div class="project-measure">
               <h1 class="project-title">Rebuilding Hive's design system for Deploy</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Design team</p><p class="project-meta-value">Frontend engineers</p></div>
-                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">Shipped October 2026</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Design System</p><p class="project-meta-value">Product Design</p><p class="project-meta-value">Visual Design</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">UX/UI designer</p><p class="project-meta-value">Design team</p></div>
+                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Frontend engineers</p></div>
+                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Design system</p><p class="project-meta-value">Product</p><p class="project-meta-value">Visual design</p></div>
+              </div>
+              <div class="brief">
+                <div><p class="brief-label">Problem</p><p>The Portal ran on MUI v4 and Hive's old design system. It was slow to load and hard to change.</p></div>
+                <svg class="brief-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <div class="brief-solution"><p class="brief-label">Solution</p><p>A new design system on shadcn/ui replaced MUI, and the rebuilt Portal shows content up to 85% sooner.</p></div>
+              </div>
+              <!-- The results up front, as Mensio and Denials show them in TL;DR (this page has one version, so always) -->
+              <div class="tldr-impact">
+                <p class="tldr-impact-line">The rebuilt Portal loads less and shows content sooner.</p>
+                <div class="stats accent">
+                  <div><p class="stat">85%</p><p>sooner to content on screen</p></div>
+                  <div><p class="stat">−72%</p><p>requests on a first visit</p></div>
+                  <div><p class="stat">71%</p><p>sooner on billing, once the slowest page</p></div>
+                </div>
+                <p class="tldr-impact-note">Measured on production before and after, first visit</p>
               </div>
             </div>
 
@@ -161,8 +175,9 @@
                     <p class="panel-label">thehive.ai → deploy.com</p>
                     <div class="panel-card compare-card">
                       <div class="compare" style="--pos: 50%">
-                        <img src="../media/deploy/deploy-home.jpg" alt="deploy.com homepage after the rebrand">
-                        <img class="compare-before" src="../media/deploy/hive-home.jpg" alt="thehive.ai homepage before the rebrand">
+                        <!-- each homepage as it moves (recorded from the live sites, Dec 14, 2026); the stills are their posters -->
+                        <video src="../media/deploy/deploy-home.mp4" poster="../media/deploy/deploy-home.jpg" autoplay muted loop playsinline aria-label="deploy.com homepage after the rebrand"></video>
+                        <video class="compare-before" src="../media/deploy/hive-home.mp4" poster="../media/deploy/hive-home.jpg" autoplay muted loop playsinline aria-label="thehive.ai homepage before the rebrand"></video>
                         <div class="compare-handle" aria-hidden="true"></div>
                         <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the Hive and Deploy homepages">
                         <button type="button" class="compare-tag compare-tag-before" data-pos="100">Before</button>
@@ -693,7 +708,8 @@
                 <p class="project-section-label project-content-text">Design x Engineering</p>
                 <div class="project-content-text"><h2>Handoff to engineering</h2></div>
                 <div class="project-content-text"><p>Type styles are named after the Tailwind classes engineers use, so specs map straight to code.</p></div>
-                <div class="project-content-media">
+                <!-- the only figure on this page with a hint dot: the handoff walkthrough (body data-hints="marked") -->
+                <div class="project-content-media" data-hint>
                   <div class="panel" style="background:color-mix(in srgb, var(--foreground) 6%, transparent)">
                     <p class="panel-label">Token naming and handoff</p>
                     <div class="panel-card fb vp">
@@ -729,6 +745,22 @@
                     <li>Light and dark themes from one set of tokens.</li>
                     <li>Separate type scales for product and marketing.</li>
                   </ul>
+                </div>
+                <div class="project-content-text"><p>The developer Portal was rebuilt on the new system, off React 16 and MUI v4 and onto Next.js 15, React 19 and Tailwind. We redesigned its dashboard, billing, usage and members screens. Measured on production before and after:</p></div>
+                <div class="project-content-text">
+                  <div class="stats accent">
+                    <div><p class="stat">−72%</p><p>requests on a first visit</p></div>
+                    <div><p class="stat">85%</p><p>sooner to content on screen</p></div>
+                    <div><p class="stat">71%</p><p>sooner on billing, once the slowest page</p></div>
+                  </div>
+                </div>
+                <div class="project-content-text"><p class="pair-label">Returning visitors</p></div>
+                <div class="project-content-text">
+                  <div class="stats accent">
+                    <div><p class="stat">−73%</p><p>requests</p></div>
+                    <div><p class="stat">−90%</p><p>data downloaded</p></div>
+                    <div><p class="stat">37–43%</p><p>sooner until the page is ready</p></div>
+                  </div>
                 </div>
                 <div class="project-content-text">
                   <!-- DRAFT reflection, written by Claude from the page: Anoushka to rewrite in her own words, and add her own role. -->

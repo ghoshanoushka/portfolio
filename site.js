@@ -1357,7 +1357,7 @@ function initExpand() {
   ) : [];
   const boards = [...new Set([...foundations, ...EXPAND_BOARDS.flatMap((sel) => [...document.querySelectorAll(sel)])])];
   const shots = EXPAND_SHOTS.flatMap((sel) => [...document.querySelectorAll(sel)]);
-  if (!boards.length && !shots.length && !document.querySelector(".mess")) return;
+  if (!boards.length && !shots.length && !document.querySelector(".mess, [data-expand-pair]")) return;
   // (Lucide maximize-2, as on every Expand: prototypes, boards, playground videos)
   const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';
   const dialog = document.createElement("dialog");
@@ -1435,6 +1435,23 @@ function initExpand() {
     };
     tabs.querySelectorAll("[role=tab]").forEach((t, i) => t.addEventListener("click", () => show(i)));
     show(Math.max(0, pageTabs.findIndex((t) => t.getAttribute("aria-selected") === "true")));
+    dialog.style.width = `${Math.min(1440, innerWidth - 48)}px`;
+    slot.append(view);
+  }, "both screens"));
+  // A before/after pair of screenshots (data-expand-pair): one Expand opens both, side by side, with their captions.
+  document.querySelectorAll("[data-expand-pair]").forEach((grid) => addButton(grid, () => {
+    const view = document.createElement("div");
+    view.className = "expand-pair";
+    const body = document.createElement("div");
+    body.className = "expand-pair-body";
+    grid.querySelectorAll("figure").forEach((fig) => {
+      const src = fig.querySelector("img"), col = document.createElement("figure"), img = new Image();
+      img.src = src.currentSrc || src.src; img.alt = src.alt;
+      col.append(img);
+      col.insertAdjacentHTML("beforeend", `<p>${fig.querySelector("figcaption")?.innerHTML || ""}</p>`);
+      body.append(col);
+    });
+    view.append(body);
     dialog.style.width = `${Math.min(1440, innerWidth - 48)}px`;
     slot.append(view);
   }, "both screens"));
@@ -2100,6 +2117,7 @@ function initChartTabs() {
 function initTldr() {
   const tabs = [...document.querySelectorAll(".tldr-toggle [data-tldr-mode]")];
   if (!tabs.length) return;
+  const here = new URLSearchParams(location.search), picked = here.has("pick") || here.has("only");
   const toggle = document.querySelector(".tldr-toggle");
   // On desktop it floats in the corner; on tablets and phones it stays in place under the project details
   const home = toggle.parentElement, wide = matchMedia("(min-width: 1024px)");
@@ -2141,7 +2159,7 @@ function initTldr() {
       const target = document.getElementById(a.dataset.toc);
       a.hidden = !!target && !target.getClientRects().length;
     });
-    try { localStorage.setItem("story-mode", mode); } catch (e) {}
+    if (!picked) try { localStorage.setItem("story-mode", mode); } catch (e) {}
     // Keep what the reader was looking at in the same spot on screen, so the text grows or shrinks around them.
     // With nothing shared to hold on to, go to the top of the section, or the nearest one above if it's gone in this version.
     // Readers still above the first section stay where they are.
@@ -2154,8 +2172,11 @@ function initTldr() {
   };
   tabs.forEach((t) => t.addEventListener("click", () => { if (t.getAttribute("aria-selected") !== "true") set(t.dataset.tldrMode, true); say(); }));
   // The short version is the default; a speech bubble, like Valentino's, points to the other one.
+  // (a part of this page shown alone in a case study (only.js) takes its mode from its own address, never from the
+  // saved one: the frames around it save theirs too, and a frame reading another's would hide its own part)
   let saved = "short";
-  try { saved = localStorage.getItem("story-mode") || "short"; } catch (e) {}
+  if (picked) saved = here.has("tldr") ? "short" : "full";
+  else try { saved = localStorage.getItem("story-mode") || "short"; } catch (e) {}
   set(saved, false);
   sayOnLoad();
 }
@@ -2229,7 +2250,7 @@ function initTracker() {
 }
 
 // A pulsing dot on the first thing to try in each interactive figure: a tab not yet open, the carousel's next arrow,
-// a before/after handle, a demo's first control, a light/dark switch. It's Mensio's hint dot (.gs-hotspots .hint)
+// a demo's first control (never a before/after slider or a light/dark switch: she doesn't want dots on those). It's Mensio's hint dot (.gs-hotspots .hint)
 // and goes for good once that figure is used: a click, a key, or the pointer over the control (so hover-only figures
 // count too). Figures with their own hints keep them: numbered hotspots, Guided Setup, and the live prototypes
 // (each prototype app shows its own dot on the next step).
@@ -2244,21 +2265,26 @@ function initHintDots() {
   const visible = (e) => e && e.getClientRects().length && e.getBoundingClientRect().width > 0;
   const RULES = [
     (b) => b.querySelector(".strip-next"),
-    (b) => b.querySelector(".compare-handle"),
     (b) => b.querySelector(".vp-play"),
-    (b) => [...b.querySelectorAll('[role=tab][aria-selected="false"]')].find(visible),
-    (b) => [...b.querySelectorAll(".cb-btn, .cc-field, .cc-nav-btn, .cb-trigger, .rq-stop:not(.up)")].find(visible),
-    (b) => b.querySelector(".mode-switch"),
+    // (pill tab switches read as clickable and get no dot; the Denials quote cards don't, so they keep one)
+    (b) => [...b.querySelectorAll('.spot-quotes [role=tab][aria-selected="false"]')].find(visible),
+    (b) => [...b.querySelectorAll(".cb-btn, .cc-field, .cc-nav-btn, .cb-trigger")].find(visible),
   ];
   const place = (b, t, dot) => {
     // (on the control's top-right corner, as Mensio's; in the figure's own units, since a figure in the case study
     // can be drawn scaled down)
     const br = b.getBoundingClientRect(), k = br.width / b.offsetWidth || 1;
     const { right, top } = t.getBoundingClientRect();
-    dot.style.left = `${(right - br.left) / k - 1}px`; dot.style.top = `${(top - br.top) / k + 1}px`;
+    // (kept 17px inside the figure's edges, the dot's 5px plus its 12px pulse, so a control on the top or right edge
+    // doesn't get its dot cut off by the case study frame, which ends where the figure does)
+    const x = Math.min((right - br.left) / k - 1, b.offsetWidth - 17), y = Math.max((top - br.top) / k + 1, 17);
+    dot.style.left = `${x}px`; dot.style.top = `${y}px`;
   };
+  // (a page can keep dots to the figures it marks: <body data-hints="marked">, then data-hint on those figures)
+  const marked = document.body.dataset.hints === "marked";
   const add = (b) => {
     if (b.dataset.hinted || b.querySelector(".hot, .gs-hotspots, .proto, .try, .hint-dot")) return;
+    if (marked && !b.closest("[data-hint]")) return;
     let t = null;
     for (const r of RULES) { t = r(b); if (visible(t)) break; t = null; }
     if (!t) return;
@@ -2290,6 +2316,10 @@ function initHintDots() {
 }
 
 initScaledFrames();
+
+// Before/after clips loop on their own; with reduced motion they hold still on their poster
+if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+  document.querySelectorAll(".compare video").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
 
 // Safari sends the wheel to whatever embedded page is under the pointer, even a thumbnail that ignores the mouse,
 // so the homepage carousel and the page scroll stop there. Hand any wheel the embed didn't use back to the page:

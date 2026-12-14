@@ -26,8 +26,7 @@
   const q = new URLSearchParams(location.search);
   const pickBy = q.get("pick"), sel = q.get("only");
   if (!pickBy && !sel) return;
-  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
-  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  // (each element needs the mode it was taken from: her page reads it from this address, see initTldr in site.js)
   document.documentElement.dataset.theme = "light";
   document.documentElement.classList.add("only");
   // (picked elements take this portfolio's look: media/only-theme.css)
@@ -143,10 +142,14 @@
             <div class="project-measure">
               <h1 class="project-title">Redesigning Mensio's Data Explorer for self-serve analysis</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Role</p><p class="project-meta-value">One of two product designers</p><p class="project-meta-value">Co-owned every design decision</p></div>
-                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Enterprise Analytics team</p><p class="project-meta-value">Frontend &amp; backend engineers</p></div>
-                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">June – September 2026</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">User Research</p><p class="project-meta-value">Product Design</p><p class="project-meta-value">Design QA, Acting PM</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">One of two product designers</p></div>
+                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Enterprise Analytics team</p><p class="project-meta-value">Engineers</p></div>
+                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Research</p><p class="project-meta-value">Design</p><p class="project-meta-value">QA</p><p class="project-meta-value">Acting PM</p></div>
+              </div>
+              <div class="brief">
+                <div><p class="brief-label">Problem</p><p>Customers couldn't pull their own data. Every custom chart went through an analyst and took about a day.</p></div>
+                <svg class="brief-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <div class="brief-solution"><p class="brief-label">Solution</p><p>A chart builder with six presets and Guided Setup, a step-by-step wizard, so customers build charts themselves.</p></div>
               </div>
               <!-- TL;DR only: the outcome first, for a quick read (the full story keeps it for the end) -->
               <div data-tldr-only class="tldr-impact">
@@ -533,7 +536,7 @@
                 <p class="project-section-label project-content-text">Impact &amp; reflection</p>
                 <div class="project-content-text"><h2>Customers now build their own charts.</h2></div>
                 <div class="project-content-text"><p>The new chart builder shipped in September 2026. Customers now pull their own data without going through an analyst. They compare date ranges in one chart instead of stitching charts together in Excel, and they know where the exclusion filters are and why they matter.</p></div>
-                <div data-tldr-hide class="project-content-text">
+                <div class="project-content-text">
                   <div class="stats accent">
                     <div><p class="stat">1 day → minutes</p><p>from question to chart</p></div>
                     <div><p class="stat">2 → 1</p><p>people: the customer, with no analyst in the loop</p></div>

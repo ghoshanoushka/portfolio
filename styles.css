@@ -531,6 +531,8 @@ footer .links a:hover { color: var(--primary-ink); }
 
 .stats { display: grid; grid-template-columns: 1fr; gap: 24px var(--grid-gutter); padding: 8px 0; }
 @media (min-width: 768px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* (a row with a single stat keeps a card's width and sits centred, rather than hugging the left) */
+@media (min-width: 768px) { .stats:has(> :only-child) { grid-template-columns: minmax(0, calc((100% - 2 * var(--grid-gutter)) / 3)); justify-content: center; } }
 .stats .stat { font-family: var(--font-serif); font-size: 1.75rem; letter-spacing: -0.02em; color: var(--ink-100); line-height: 1.2; margin-bottom: 4px; }
 .stats p:last-child { color: var(--ink-55); }
 .stats .stat-q { font-size: 13px; color: var(--primary-ink); margin-bottom: 6px; }
@@ -647,7 +649,7 @@ footer .links a:hover { color: var(--primary-ink); }
 /* Before/after slider: the "after" image sits underneath, the "before" image is clipped to --pos */
 .panel-card.compare-card { padding: 0; display: block; min-height: 0; }
 .compare { position: relative; width: 100%; aspect-ratio: 1456 / 829; overflow: hidden; user-select: none; }
-.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .compare-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
 .compare-handle {
   position: absolute; top: 0; bottom: 0; left: var(--pos);
@@ -1465,6 +1467,11 @@ footer .links a:hover { color: var(--primary-ink); }
 .expand-pair-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .expand-pair figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .expand-pair figure p { font-size: 14px; color: var(--ink-55); }
+.expand-pair figure p b { color: var(--ink-100); }
+/* (the pair's one Expand sits on the right-hand screenshot's corner, not over the gap) */
+.figure-grid[data-expand-pair] { position: relative; }
+/* (with no tabs above the screens, the dialog's Close needs its own row) */
+.expand-pair:not(:has(.mess-tabs)) { padding-top: 64px; }
 .expand-pair img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--border); }
 .expand-pair-cap { grid-column: 1 / -1; font-size: 15px; color: var(--ink-80); }
 @media (max-width: 640px) { .expand-pair-body { grid-template-columns: 1fr; } }
@@ -2760,6 +2767,24 @@ html[data-from-card="curtain"]::after { border-radius: 0 0 28px 28px; animation:
 /* ---------- TL;DR: the impact up front ---------- */
 /* Under the title and project details, the short version opens on the outcome: one line, the three
    numbers, and a quiet note on how settled they are. */
+/* Problem → solution, in two lines, under the meta on every case study (both TL;DR and full story) */
+.brief { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+.brief > div { display: flex; flex-direction: column; gap: 6px; }
+.brief-label { margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-55); }
+.brief-solution .brief-label { color: var(--primary-ink); }
+.brief p:last-child { margin: 0; font-size: 1.0625rem; line-height: 1.45; color: var(--ink-100); }
+.brief-arrow { width: 20px; height: 20px; color: var(--ink-45); transform: rotate(90deg); }
+/* (on a phone the strip is drawn 688px wide and shrunk to fit, so its type is drawn larger there) */
+@media (max-width: 767px) {
+  .brief { gap: 20px; }
+  .brief-label { font-size: 22px; }
+  .brief p:last-child { font-size: 2rem; }
+  .brief-arrow { width: 32px; height: 32px; }
+}
+@media (min-width: 768px) {
+  .brief { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 24px; }
+  .brief-arrow { transform: none; margin-top: 26px; }
+}
 .tldr-impact { padding: 22px 24px 18px; border-radius: 16px; background: color-mix(in srgb, var(--primary) 6%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent); }
 .tldr-impact-line { margin: 0 0 16px; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.35; color: var(--foreground); }
 .tldr-impact .stats { margin: 0; }

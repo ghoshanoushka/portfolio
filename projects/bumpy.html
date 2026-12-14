@@ -27,8 +27,7 @@
   const q = new URLSearchParams(location.search);
   const pickBy = q.get("pick"), sel = q.get("only");
   if (!pickBy && !sel) return;
-  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
-  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  // (each element needs the mode it was taken from: her page reads it from this address, see initTldr in site.js)
   document.documentElement.dataset.theme = "light";
   document.documentElement.classList.add("only");
   // (picked elements take this portfolio's look: media/only-theme.css)

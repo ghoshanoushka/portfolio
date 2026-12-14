@@ -26,8 +26,7 @@
   const q = new URLSearchParams(location.search);
   const pickBy = q.get("pick"), sel = q.get("only");
   if (!pickBy && !sel) return;
-  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
-  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  // (each element needs the mode it was taken from: her page reads it from this address, see initTldr in site.js)
   document.documentElement.dataset.theme = "light";
   document.documentElement.classList.add("only");
   // (picked elements take this portfolio's look: media/only-theme.css)
@@ -144,11 +143,14 @@
             <div class="project-measure">
               <h1 class="project-title">Redesigning a denials platform so revenue cycle teams go from alert to fix faster</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Product designer on a student team</p><p class="project-meta-value">Led the research, shared the design work</p></div>
-                <div><p class="project-meta-label">Team</p><p class="project-meta-value">Anna, Anoushka, Ashita, Deeksha</p></div>
-                <div><p class="project-meta-label">Client</p><p class="project-meta-value">A healthcare revenue cycle company</p><p class="project-meta-value">University of Michigan capstone</p></div>
-                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">September – December 2025</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">User Research</p><p class="project-meta-value">Product Design</p><p class="project-meta-value">Prototyping</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Product designer</p><p class="project-meta-value">Led the research</p></div>
+                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">3 fellow students</p><p class="project-meta-value">Healthcare client</p></div>
+                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Research</p><p class="project-meta-value">Design</p><p class="project-meta-value">Prototyping</p></div>
+              </div>
+              <div class="brief">
+                <div><p class="brief-label">Problem</p><p>Finding out why claims were denied took too many clicks, filters typed by hand and a trip to Excel.</p></div>
+                <svg class="brief-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <div class="brief-solution"><p class="brief-label">Solution</p><p>Four redesigned workflows that show the dollar impact first and keep the next step on screen.</p></div>
               </div>
               <!-- The impact up front in the TL;DR, as on Mensio. A capstone that hasn't shipped, so what was delivered, not outcome numbers (same three as Impact & reflection, which the TL;DR then skips). -->
               <div data-tldr-only class="tldr-impact">
@@ -303,7 +305,7 @@
                 <div class="project-content-text"><p class="project-subsection-label">Case page</p><h2>Goal: see the spike and the reason together.</h2></div>
                 <div class="project-content-text"><p>The header went from a row of equal numbers to five score cards, with the dollar change outlined. Comments moved out of their tab and next to the chart: each one links to the month it explains, and the root cause sits right under them. Drag the slider at the top of the page to compare.</p></div>
                 <div class="project-content-text"><p class="mission"><span>Before → after</span>11 numbers → 5 score cards. 8 tabs → 1 page.</p></div>
-                <div class="project-content-media"><div class="figure-grid cols-2">
+                <div class="project-content-media"><div class="figure-grid cols-2" data-expand-pair>
                   <figure><div class="figure-media" style="aspect-ratio:1456 / 538"><img src="../media/denials/zoom-before-case.webp" alt="Old case page, outlined: eleven same-size numbers in the header, and Team comments as one of eight tabs" loading="lazy"></div><figcaption><b>Before.</b> 11 same-size numbers, and comments on their own tab.</figcaption></figure>
                   <figure><div class="figure-media" style="aspect-ratio:1456 / 538"><img src="../media/denials/zoom-after-case.webp" alt="New case page, outlined: five score cards with the dollar change highlighted, and comments beside the chart" loading="lazy"></div><figcaption><b>After.</b> 5 score cards, and comments beside the chart.</figcaption></figure>
                 </div></div>
@@ -348,7 +350,7 @@
                 <div class="project-content-text"><h2>A shorter path from “what spiked?” to “who's fixing it?”</h2></div>
                 <div class="project-content-text"><p>We handed the client a clickable prototype, marked-up designs with the reasons behind each change, and a final report. For users, the redesign means fewer clicks and a clear next step. For the client and its customers, it means more accurate prioritization and faster work on high-dollar denials.</p></div>
                 <!-- From the team's final deliverables (design proposal and presentation). Nothing shipped, so no outcome numbers. -->
-                <div data-tldr-hide class="project-content-text">
+                <div class="project-content-text">
                   <div class="stats accent">
                     <div><p class="stat">~25%</p><p>Easier to find where to resume work on a case, with a clear hierarchy in place of 8 tabs</p></div>
                     <div><p class="stat">4</p><p>Usability tests: two on the old product, two on our first designs</p></div>

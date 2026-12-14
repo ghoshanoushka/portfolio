@@ -518,33 +518,6 @@
 
     // Filtering on a loop, for the Cases section: open Filters, filter to High, sort by dollars, then clear.
     // It stops for good the moment someone clicks into it, so they can try it themselves.
-    // A pulsing dot shows where each step happens: it glides to the control just before the clip uses it. Once
-    // someone clicks in, it waits on Filters as the first thing to try, and goes at their next click.
-    const guide = (() => {
-      const st = document.createElement("style");
-      // (Mensio's hint dot, .gs-hotspots .hint: 10px, lavender, a ring pulsing out to 12px; this page is drawn
-      // scaled down in the case study, so --k, its on-screen scale, keeps the dot that size on screen)
-      st.textContent = `.guide{--k:1;position:absolute;z-index:50;width:calc(10px / var(--k));height:calc(10px / var(--k));margin:calc(-5px / var(--k)) 0 0 calc(-5px / var(--k));border-radius:50%;background:#8F7CD6;box-shadow:0 0 0 0 rgba(143,124,214,.6);pointer-events:none;opacity:0;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),opacity .25s;animation:guide-pulse 1.6s ease-out infinite}
-        .guide.on{opacity:1}
-        @keyframes guide-pulse{to{box-shadow:0 0 0 calc(12px / var(--k)) rgba(143,124,214,0)}}
-        @media (prefers-reduced-motion:reduce){.guide{transition:opacity .25s;animation:none}}`;
-      document.head.append(st);
-      const dot = document.createElement("div"); dot.className = "guide"; document.body.append(dot);
-      return {
-        // (on a control's top-right corner, like a badge, so its label stays readable; on a header, at its right
-        // end beside the label)
-        to(el, end) {
-          if (!el) return;
-          let k = 1; try { k = (window.frameElement?.getBoundingClientRect().width || innerWidth) / innerWidth || 1; } catch (e) {}
-          dot.style.setProperty("--k", k);
-          const r = el.getBoundingClientRect();
-          dot.style.left = `${scrollX + (end ? r.right - 12 / k : r.right - 1 / k)}px`; dot.style.top = `${scrollY + (end ? r.top + r.height / 2 : r.top + 1 / k)}px`;
-          dot.classList.add("on");
-        },
-        hide() { dot.classList.remove("on"); },
-      };
-    })();
-
     async function casesDemo() {
       const v = show("cases");
       let paused = false;
@@ -552,24 +525,17 @@
       const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); if (paused) throw 0; };
       const head = () => $('th[data-k="change"]', v);
       try { for (;;) {
-        await wait(700);
-        guide.to($("#bFilter", v)); await wait(900);
-        v.api.panel("#pFilter"); await wait(500);
-        guide.to($("#fCol", v)); await wait(600);
-        $("#fCol", v).value = "pri"; await wait(300);
-        guide.to($("#fVal", v)); await wait(500);
+        await wait(1600);
+        v.api.panel("#pFilter"); await wait(1100);
+        $("#fCol", v).value = "pri"; await wait(800);
         const f = $("#fVal", v); f.value = ""; for (const ch of "High") { f.value += ch; await wait(140); }
-        guide.to($("#fApply", v)); await wait(700);
-        v.api.panel(null); v.api.setFilter("pri", "High"); await wait(900);
-        guide.to(head(), true); await wait(900);
+        await wait(700);
+        v.api.panel(null); v.api.setFilter("pri", "High"); await wait(1800);
         v.api.st.sort = "change"; v.api.st.dir = -1; v.api.draw(); await wait(1400);
-        guide.hide();
         v.api.st.filters = []; v.api.st.sort = "id"; v.api.st.dir = 1; v.api.draw(); await wait(1000);
         v.api.st.sort = "change"; v.api.st.dir = -1; v.api.draw();
       } } catch {
         v.api.panel(null);
-        guide.to($("#bFilter", v));
-        addEventListener("pointerdown", () => guide.hide(), { once: true });
       }
     }
 
@@ -577,7 +543,8 @@
     const qs = new URLSearchParams(location.search);
     if (qs.get("scroll")) document.documentElement.classList.add("scroll");
     const v = qs.get("v") || "dashboard";
-    hints = !(v === "tour" || v === "cases-demo" || qs.get("state") || qs.get("step"));
+    // (no dots in anything that plays by itself: the tour, the Cases clip, and the case study hero, which asks with nohint)
+    hints = !(v === "tour" || v === "cases-demo" || qs.has("nohint") || qs.get("state") || qs.get("step"));
     if (v === "tour") tour();
     else if (v === "cases-demo") casesDemo();
     else {

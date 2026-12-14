@@ -196,12 +196,12 @@
     hovered = next;
   });
 
-  // live figures from her pages report their height; size their frame to it
+  // live figures from her pages report their height; size their frame to it (dropping the first guess's cap)
   addEventListener("message", (e) => {
     const h = e.data && e.data.onlyHeight;
     if (!h) return;
     const f = [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === e.source);
-    if (f) Object.assign(f.style, { aspectRatio: "auto", height: h + "px" });
+    if (f) Object.assign(f.style, { aspectRatio: "auto", maxHeight: "none", height: h + "px" });
   });
 })();
 

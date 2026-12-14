@@ -26,8 +26,7 @@
   const q = new URLSearchParams(location.search);
   const pickBy = q.get("pick"), sel = q.get("only");
   if (!pickBy && !sel) return;
-  // (her page opens in the mode it last saved, TL;DR by default; each element needs the mode it was taken from)
-  try { localStorage.setItem("story-mode", q.has("tldr") ? "short" : "full"); } catch (e) {}
+  // (each element needs the mode it was taken from: her page reads it from this address, see initTldr in site.js)
   document.documentElement.dataset.theme = "light";
   document.documentElement.classList.add("only");
   // (picked elements take this portfolio's look: media/only-theme.css)
@@ -144,10 +143,24 @@
             <div class="project-measure">
               <h1 class="project-title">Which model wins? Turning AutoML's confusing leaderboard into evaluations people can trust</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Product design intern</p><p class="project-meta-value">Sole designer</p></div>
-                <div><p class="project-meta-label">Company</p><p class="project-meta-value">Hive, now Deploy</p><p class="project-meta-value">AutoML</p></div>
-                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">June – August 2025</p><p class="project-meta-value">Shipped August 2025</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Heuristic evaluation</p><p class="project-meta-value">Competitive analysis</p><p class="project-meta-value">Product design</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Sole designer</p><p class="project-meta-value">Intern</p></div>
+                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">PMs</p><p class="project-meta-value">Engineers</p></div>
+                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Heuristic evaluation</p><p class="project-meta-value">Competitive analysis</p><p class="project-meta-value">Design</p></div>
+              </div>
+              <div class="brief">
+                <div><p class="brief-label">Problem</p><p>Teams couldn't tell which model to ship. Compare Models showed a wall of numbers and no way to decide.</p></div>
+                <svg class="brief-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <div class="brief-solution"><p class="brief-label">Solution</p><p>Evaluations: runs compared side by side, with every metric explained and the settings behind each result.</p></div>
+              </div>
+              <!-- The results up front, as the other case studies show them (this page has one version, so always). No usage numbers exist: these are read from the old and shipped screens. -->
+              <div class="tldr-impact">
+                <p class="tldr-impact-line">Customers can now see which model wins, and why.</p>
+                <div class="stats accent">
+                  <div><p class="stat">6 → 1</p><p>six “Best” badges on one tied row became one table with ties in plain sight</p></div>
+                  <div><p class="stat">6 of 6</p><p>metrics explain themselves, and say whether higher or lower is better</p></div>
+                  <div><p class="stat">9</p><p>run settings one tab away from every result</p></div>
+                </div>
+                <p class="tldr-impact-note">Shipped August 2025, still live in Deploy AutoML</p>
               </div>
             </div>
 
