@@ -1,3 +1,4 @@
+@font-face { font-family: "Redaction 10"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/redaction-10-400-normal.woff2) format("woff2"); }
 :root {
   --background: #fff;
   --foreground: #32404f;
@@ -13,7 +14,7 @@
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Libre Baskerville", Georgia, serif;
-  --font-brand: "Fraunces", Georgia, serif;
+  --font-brand: "Redaction 10", "Iowan Old Style", Georgia, serif;   /* (the landing intro's serif, from /fonts) */
   color-scheme: light;
 }
 
@@ -2120,7 +2121,7 @@ html[data-intro] .intro {
 .cards-head { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 32px; padding: 28px 0 0; }
 .cards-id { display: flex; flex-direction: column; gap: 8px; }
 .cards-logo {
-  width: fit-content; font-family: var(--font-brand); font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -0.03em;
+  width: fit-content; font-family: var(--font-brand); font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: normal;
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1; color: var(--primary);
 }
 .cards-bio { font-size: 14px; color: var(--ink-55); }
@@ -2256,7 +2257,7 @@ a.fun-tile:hover::after { transform: scale(1.015); }
 .to-top svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) { .to-top { right: 16px; bottom: 80px; } .next-project { right: 16px; bottom: 132px; } }
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
-/* Preview: no serif anywhere in the case study body (the logo keeps Fraunces) */
+/* Preview: no serif anywhere in the case study body (the logo keeps its serif) */
 .look-new .content { --font-serif: var(--font-sans); }
 .look-new .spot-quotes button { font-size: 15px; letter-spacing: 0; }
 /* A filter on the header would trap the pinned nav, so the header fades with opacity only */

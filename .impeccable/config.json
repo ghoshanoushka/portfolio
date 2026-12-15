@@ -1,0 +1,224 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "clipped-overflow-container",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-14T22:24:12.332Z",
+        "reason": "Claude: opened all four dropdowns at 1440 and 390 wide in headless Chrome; each card grows to fit its open popover (min-height transition), nothing is cut off"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-14T22:38:52.487Z",
+        "reason": "user confirmed (Dec 14, 2026): small labels sit inside design-system figures that have Expand, so they're fine as is"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-14T22:38:52.509Z",
+        "reason": "user confirmed (Dec 14, 2026): small labels sit inside design-system figures that have Expand, so they're fine as is"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/automl.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.264Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/bumpy.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.287Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/candle.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.306Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/coverflow.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.325Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/ctrlz.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.343Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/denials.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.362Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.380Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/mensio.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.397Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/portfolio.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.414Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "projects/somnia.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.431Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "media/denials/app.html"
+        ],
+        "createdAt": "2026-12-14T23:27:16.448Z",
+        "reason": "user confirmed (Dec 14, 2026): the pulsing dots are click hints on interactive figures she chose page by page; they disappear once used"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/automl.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.357Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/bumpy.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.381Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/candle.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.404Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/coverflow.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.428Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/ctrlz.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.450Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/denials.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.471Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.490Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/mensio.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.509Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/portfolio.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.528Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "projects/somnia.html"
+        ],
+        "createdAt": "2026-12-14T23:36:51.547Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      }
+    ]
+  }
+}

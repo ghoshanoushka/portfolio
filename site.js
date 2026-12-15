@@ -43,17 +43,6 @@ const SITE = {
 const ROOT = document.body.dataset.root || "";
 const currentPage = location.pathname.split("/").pop() || "index.html";
 const isProject = document.body.dataset.page === "project";
-// Heading font preview: add ?font=<key> to any page to try a sans instead of Libre Baskerville; [family, axes, weight].
-const HEAD_FONTS = {
-  geist: ["Geist", ":wght@400..700", 500], bricolage: ["Bricolage Grotesque", ":wght@400..700", 500], jakarta: ["Plus Jakarta Sans", ":wght@400..700", 500], manrope: ["Manrope", ":wght@400..700", 500],
-};
-const headFont = HEAD_FONTS[new URLSearchParams(location.search).get("font")];
-if (headFont) {
-  const [family, axes, weight] = headFont;
-  document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}${axes}&display=swap">`);
-  document.documentElement.style.setProperty("--font-head", `"${family}", var(--font-sans)`);
-  document.documentElement.style.setProperty("--head-weight", weight);
-}
 // Preview of the cleaner project page: add ?look to a project URL.
 if (isProject && new URLSearchParams(location.search).has("look")) document.body.classList.add("look-new");
 
