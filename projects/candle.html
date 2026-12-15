@@ -7,7 +7,8 @@
   <title>Candle onboarding</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Fredoka:wght@600..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Fredoka:wght@600..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles.css?v=20261130w">
   <link rel="stylesheet" href="../media/fun/candle/candle.css">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
@@ -44,8 +45,34 @@
       margin: 0 !important; z-index: 2147483647; }
     html.only:not(.only-clear) .only-target { border-radius: 0 !important; box-shadow: none !important; }
     html.only:not(.only-clear) .only-target::before, html.only:not(.only-clear) .only-target::after { display: none !important; }
-    html.only :is(.sidebar, .lamp, .lamp-light, .vc-tree, .vc-pick, .vc-panel, .to-top, .next-project, .best-web) { display: none !important; }`;
+    html.only :is(.sidebar, .lamp, .lamp-light, .vc-tree, .vc-pick, .vc-panel, .to-top, .next-project, .best-web) { display: none !important; }
+    html.only.only-clear .only-target { opacity: 0; }
+    html.only.only-clear.only-shown .only-target { opacity: 1; }`;
   document.head.append(st);
+  // (a picked part is see-through, and its stand-in picture sits behind it until it's ready. Any overlap draws the
+  // text twice, so it looks bolder, then thinner. So this page takes the picture over from the frame, and swaps it
+  // for the live part in one frame, with no fade)
+  if (pickBy) {
+    const html = document.documentElement;
+    const n = decodeURIComponent(location.href).replace(/^.*\/projects\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+    const url = `/media/picks/${n}.webp?v=1`;
+    let shown = false;
+    const swap = () => requestAnimationFrame(() => { html.style.removeProperty("background"); html.classList.add("only-shown"); });
+    const show = () => {
+      if (shown) return; shown = true;
+      const im = new Image(); im.src = url;
+      im.decode().then(() => {
+        // (same picture, same place as the frame's, so the frame dropping its copy changes nothing on screen)
+        html.style.setProperty("background", `url("${url}") 0 0 / 100% 100% no-repeat`, "important");
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          try { parent.postMessage({ onlyReady: true }, "*"); } catch (e) {}
+          setTimeout(swap, 120);
+        }));
+      }, () => { swap(); try { parent.postMessage({ onlyReady: true }, "*"); } catch (e) {} });
+    };
+    addEventListener("load", () => document.fonts.ready.then(show));
+    setTimeout(show, 2500);
+  }
   const find = () => {
     if (sel) return document.querySelector(sel);
     if (!/^[\w-]+:\d+$/.test(pickBy)) return document.querySelector(pickBy);   // (or a css selector)

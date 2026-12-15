@@ -218,6 +218,290 @@
         ],
         "createdAt": "2026-12-14T23:36:51.547Z",
         "reason": "user confirmed (Dec 14, 2026): keep the left bars as they are (Mensio problem cards, quote lines, AutoML's selected table row); the other pages only carry the shared style"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-15T00:39:14.691Z",
+        "reason": "user confirmed (Dec 14, 2026): Inter is the case-study font; Roboto is part of the old Hive design being shown",
+        "files": []
+      },
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-15T00:39:14.714Z",
+        "reason": "user confirmed (Dec 14, 2026): Inter is the case-study font; Roboto is part of the old Hive design being shown",
+        "files": []
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/automl.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.739Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/automl.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.763Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/bumpy.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.785Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/bumpy.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.805Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/candle.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.824Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/candle.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.844Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/coverflow.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.864Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/coverflow.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.882Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/ctrlz.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.902Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/ctrlz.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.920Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/denials.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.937Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/denials.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.954Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.971Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/deploy-design-system.html"
+        ],
+        "createdAt": "2026-12-15T00:39:14.988Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/mensio.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.005Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/mensio.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.023Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/portfolio.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.040Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/portfolio.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.057Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "projects/somnia.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.073Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "projects/somnia.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.090Z",
+        "reason": "user confirmed (Dec 14, 2026): reviewed with Claude and kept as designed: soft tinted shadows on stickers/photo; screenshots and videos fill their frames edge to edge"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "projects/mensio.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.107Z",
+        "reason": "Claude + user confirmed: 'Navigating the mess' steps stay at opacity 0 until clicked through"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "projects/automl.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.124Z",
+        "reason": "user confirmed: real competitor logos above their names"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "404.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.140Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "about.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.157Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "blog.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.173Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.189Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "play.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.206Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "work.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.222Z",
+        "reason": "Claude, user confirmed: an unused .animate-text-gradient class in the compiled app CSS; no element on the site uses it"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "media/denials/hero.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.239Z",
+        "reason": "user confirmed: recreation of the real Denials product"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "media/denials/app.html"
+        ],
+        "createdAt": "2026-12-15T00:39:15.255Z",
+        "reason": "user confirmed: recreation of the real Denials product"
       }
     ]
   }

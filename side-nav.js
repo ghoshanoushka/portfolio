@@ -3,7 +3,7 @@
 // draws the sections as <section id="reader-block-…">), so the app isn't changed.
 // A stepper: dots joined by a line, like Guided Setup's steps; read sections filled, the current one a ring.
 (() => {
-  const ACCENT = "#3462BA", INK = "#666", FONT = `"Inter Tight", Inter, ui-sans-serif, system-ui, sans-serif`;
+  const ACCENT = "#3462BA", INK = "#666", FONT = `"General Sans", "Inter Tight", ui-sans-serif, system-ui, sans-serif`;
   const EASE = "cubic-bezier(.22, 1, .36, 1)";
   const look = "stepper";
   // (the work cards' thumbnail look, for media/stamp.html: kept from ?thumb=live|still|duotone|type|plain)
@@ -336,12 +336,19 @@
       const url = `/media/picks/${n}.webp?v=1`;
       const im = new Image(); im.fetchPriority = "high"; im.src = url;
       f.style.setProperty("background", `url("${url}") 0 0 / 100% 100% no-repeat`, "important");
-      const done = () => { if ((f.getAttribute("src") || "") === src) setTimeout(() => f.style.removeProperty("background"), 400); };
+      // (the live part says when it's ready to fade in, content/only.js: the picture goes then, so the two never
+      // show at once; the load is only a late fallback)
+      const done = () => { if ((f.getAttribute("src") || "") === src) setTimeout(() => f.style.removeProperty("background"), 3000); };
       f.addEventListener("load", done);
       // (the live part loads only once it's within about a screen of view, so ten whole pages don't all load at once)
       if (!f.dataset.parked) { f.dataset.parked = src; f.setAttribute("src", "about:blank"); }
       f.dataset.near = 1;
     };
+    addEventListener("message", (e) => {
+      if (!e.data || !e.data.onlyReady) return;
+      const f = [...document.querySelectorAll("iframe")].find((x) => x.contentWindow === e.source);
+      if (f) f.style.removeProperty("background");
+    });
     let ask = 0;
     const near = () => { ask = 0; document.querySelectorAll("iframe[data-near][data-parked]").forEach((f) => {
       const r = f.getBoundingClientRect();
@@ -366,11 +373,13 @@
   const STRIPS = {
     "collages-strip": ["5343", "5344", "5346", "5349", "5353", "5354", "5360", "5361", "5362"],
     "butterflies-strip": ["5357", "5358", "5359"],
+    // (the cover stamp at the top of Little treasures: one picture, so no arrows)
+    "cover-stamp": ["5356"],
   };
   const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const PERF = "linear-gradient(#000 0 0) content-box,radial-gradient(circle 6.5px,#0000 96%,#000) -10px -10px/20px 20px";
   const css = document.createElement("style");
-  css.textContent = `img[src*="-strip.png"]{cursor:pointer}
+  css.textContent = `img[src*="-strip.png"],img[src*="cover-stamp.png"]{cursor:pointer}
 .lb{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(8,12,28,.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .4s ease}
 .lb.on{opacity:1}
 .lb .stage{position:relative;width:var(--W);height:var(--W)}
@@ -434,7 +443,7 @@
   const STAMP = (w) => `<div class="st" data-w="${w}" style="opacity:0"><figure class="front"><img alt=""></figure><div class="shade"></div><div class="flap"></div></div>`;
   // the next stamp sticks down on top of the one showing, which is then cleared away underneath
   const step = async (d) => {
-    if (busy || !box) return; busy = true;
+    if (busy || !box || list.length < 2) return; busy = true;
     at = (at + d + list.length) % list.length;
     const b = box, stage = b.querySelector(".stage"), old = stage.querySelector(".st:last-child");
     const u = await load(src(at)); if (box !== b) return (busy = false);
@@ -460,13 +469,14 @@
       e.stopPropagation();
       if (e.target.closest(".p")) step(-1); else if (e.target.closest(".n")) step(1); else if (!e.target.closest(".stage")) close();
     });
+    if (list.length < 2) box.querySelectorAll(".p, .n").forEach((x) => x.remove());
     const b = box; document.body.append(b);
     b.querySelector("img").src = await load(src(at)); if (box !== b) return;
     b.classList.add("on"); await run(b.querySelector(".st"), 1, 950); busy = false;
   };
   document.addEventListener("click", (e) => {
-    const img = e.target.closest && e.target.closest('img[src*="-strip.png"]'); if (!img) return;
-    const m = img.getAttribute("src").match(/^(.*)\/([\w-]+-strip)\.png/); if (!m || !STRIPS[m[2]]) return;
+    const img = e.target.closest && e.target.closest('img[src*="-strip.png"], img[src*="cover-stamp.png"]'); if (!img) return;
+    const m = img.getAttribute("src").match(/^(.*)\/([\w-]+-strip|cover-stamp)\.png/); if (!m || !STRIPS[m[2]]) return;
     e.preventDefault(); e.stopPropagation();
     const r = img.getBoundingClientRect(), n = STRIPS[m[2]].length;
     open(m[2], Math.min(n - 1, Math.floor((e.clientX - r.left) / (r.width / n))), m[1]);
@@ -735,4 +745,3 @@ new MutationObserver(() => {
   addEventListener("popstate", open);
   open();
 })();
-

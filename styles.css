@@ -1,4 +1,5 @@
 @font-face { font-family: "Redaction 10"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/redaction-10-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Redaction 10"; font-style: italic; font-weight: 400; font-display: swap; src: url(/fonts/redaction-10-400-italic.woff2) format("woff2"); }
 :root {
   --background: #fff;
   --foreground: #32404f;
@@ -12,8 +13,8 @@
   --grid-margin: 16px;
   --content-start: 128px;
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Libre Baskerville", Georgia, serif;
+  --font-sans: "General Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-brand);   /* (Redaction 10, the site's only serif) */
   --font-brand: "Redaction 10", "Iowan Old Style", Georgia, serif;   /* (the landing intro's serif, from /fonts) */
   color-scheme: light;
 }
@@ -2264,8 +2265,8 @@ a.fun-tile:hover::after { transform: scale(1.015); }
 .site-head.fade-in { filter: none; animation-name: fade-op; }
 @keyframes fade-op { to { opacity: 1; } }
 
-/* Headings use Libre Baskerville, the serif from the reference site (body, quotes and stats stay Inter) */
-:root { --font-display: "Libre Baskerville", Georgia, serif; }
+/* Headings use Redaction 10, the site's only serif (body, quotes and stats stay Inter) */
+:root { --font-display: var(--font-brand); }
 :is(.page-title, .ab-row h2, .fun-group, .look-new .project-title, .look-new .case-study h2, .look-new .case-study h3) { font-family: var(--font-head, var(--font-display)); font-weight: var(--head-weight, 400); }
 .look-new .stats .stat { font-family: var(--font-sans); font-weight: 500; }
 .look-new .content :is(.project-title, .case-study h2, .case-study h3) { font-family: var(--font-head, var(--font-display)); font-weight: var(--head-weight, 400); }
@@ -2289,7 +2290,7 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
 .cards-name { display: flex; align-items: center; gap: 12px; }
 .head-clock { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 6%, transparent); font-size: 12px; color: var(--ink-55); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .head-clock .dot { width: 5px; height: 5px; border-radius: 50%; background: #3FB950; }
-/* Libre Baskerville is wide, so headings run slightly tighter, as on the reference */
+/* serif headings run slightly tighter */
 :is(.page-title, .ab-row h2, .fun-group), .look-new .content :is(.project-title, .case-study h2, .case-study h3) { letter-spacing: -0.02em; }
 
 /* Next project: a pill at the bottom right, left of the cat; back-to-top sits above the cat */
@@ -2790,3 +2791,8 @@ html[data-from-card="curtain"]::after { border-radius: 0 0 28px 28px; animation:
 .tldr-impact-line { margin: 0 0 16px; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.35; color: var(--foreground); }
 .tldr-impact .stats { margin: 0; }
 .tldr-impact-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-45); }
+
+/* One serif, one sans: section headings in Redaction (as on the main site), text in General Sans. Deploy's product
+   recreations are its real design system, set in Inter, so they keep it. */
+.case-study .project-content-text > :is(h2, h3), .tldr-impact-line { font-family: var(--font-brand); font-weight: 400; letter-spacing: -0.01em; }
+body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; font-family: var(--font-sans); }
