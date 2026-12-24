@@ -12,6 +12,13 @@
   // (the app owns <body> and redraws it after loading, so the nav and its style live in their own box, put back if removed)
   const box = document.createElement("div");
   box.innerHTML = `<style>
+    /* A case study's details (Role, Timeline, Skills): the label in the serif, each item on its own line beneath it */
+    [data-modal-scroll] dl[class*="border-y"] > div { gap: 8px; }
+    [data-modal-scroll] dl[class*="border-y"] dt { font-family: "Redaction 10", "Iowan Old Style", Georgia, serif; font-size: 18px; line-height: 1.2;
+      letter-spacing: -0.01em; color: #121212; }
+    [data-modal-scroll] dl[class*="border-y"] dd { font-weight: 400; white-space: pre-line; color: #4d4d4a; line-height: 1.55; }
+    /* Work list rows: the title sits right under its meta line, both at the top of the row (the app spread them apart) */
+    div.flex.flex-col.justify-between.items-start.min-w-0.flex-1 { justify-content: flex-start; }
     .an-nav { position: fixed; z-index: 2147483000; font: 13.5px/1.3 ${FONT}; letter-spacing: -0.005em;
       opacity: 0; pointer-events: none; transition: opacity .3s; }
     .an-nav.on { opacity: 1; pointer-events: auto; }
@@ -28,13 +35,14 @@
     .an-list .an-bar { position: absolute; left: -1px; width: 2px; background: ${ACCENT}; transition: top .35s ${EASE}, height .35s ${EASE}; }
 
     /* stepper: dots joined by a line, like Guided Setup's steps: read ones filled, the current one a ring, the rest hollow */
-    .an-stepper { top: 112px; width: max-content; max-width: 184px; }
+    /* (halfway down the page, just its dots and labels on the paper: the case study is a full page now, page-flip.js) */
+    .an-stepper { top: 50%; translate: 0 -50%; width: max-content; max-width: 184px; }
     .an-stepper .an-list { padding: 14px 0; gap: 0; }
     .an-stepper .an-list button { position: relative; padding: 6px 18px 6px 36px; white-space: normal; }
     .an-stepper .an-list button::before { content: ""; position: absolute; left: 16px; top: 11px; width: 8px; height: 8px; border-radius: 50%;
-      background: rgb(250, 249, 246); box-shadow: inset 0 0 0 1.5px rgba(18, 18, 18, .25); transition: background-color .25s, box-shadow .25s, transform .25s; z-index: 1; }
+      background: rgb(249, 245, 238); box-shadow: inset 0 0 0 1.5px rgba(18, 18, 18, .25); transition: background-color .25s, box-shadow .25s, transform .25s; z-index: 1; }
     .an-stepper .an-list button[data-done]::before { background: ${ACCENT}; box-shadow: none; }
-    .an-stepper .an-list button[data-active]::before { background: rgb(250, 249, 246); box-shadow: inset 0 0 0 2.5px ${ACCENT}; transform: scale(1.3); }
+    .an-stepper .an-list button[data-active]::before { background: rgb(249, 245, 238); box-shadow: inset 0 0 0 2.5px ${ACCENT}; transform: scale(1.3); }
     .an-stepper .an-line { position: absolute; left: 19.5px; width: 1px; background: rgba(18, 18, 18, .15); }
     .an-stepper .an-line b { position: absolute; left: 0; top: 0; width: 1px; background: ${ACCENT}; transition: height .35s ${EASE}; }
     .an-stepper .an-bar { display: none; }
@@ -121,7 +129,6 @@
   const top = (sec) => sec.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
   const go = (k) => { if (sections[k]) scroller.scrollTo({ top: top(sections[k]) - 24, behavior: "smooth" }); };
   const sheetOf = () => sections[0]?.closest("article")?.closest('[class*="rounded-[2px]"]');
-  const paper = (node) => { const sh = sheetOf(); if (sh) node.style.backgroundImage = getComputedStyle(sh).backgroundImage; };
   const CHEV = (d) => `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
 
   // the sections, listed on paper
@@ -129,13 +136,14 @@
     const wrap = el("div", "an-list"), bar = el("span", "an-bar");
     wrap.append(bar, ...sections.map((s, k) => { const b = el("button"); b.type = "button"; b.textContent = label(s); b.onclick = () => go(k); return b; }));
     return { wrap, bar, buttons: () => [...wrap.querySelectorAll("button")], update: (i) => { const bs = wrap.querySelectorAll("button");
-      bs.forEach((b, k) => { b.toggleAttribute("data-active", k === i); b.toggleAttribute("data-done", k < i); });
+      bs.forEach((b, k) => { b.toggleAttribute("data-active", k === i); b.toggleAttribute("data-done", k < i);
+        if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
       if (bs[i]) Object.assign(bar.style, { top: bs[i].offsetTop + "px", height: bs[i].offsetHeight + "px" }); } };
   };
   // draws the list, marks section i, and sits beside the sheet (place returns false when there's no room)
   const LOOKS = {
     stepper() {
-      const l = list(); nav.classList.add("an-paper"); paper(nav);
+      const l = list();
       const line = el("span", "an-line"), fill = el("b"); line.append(fill); l.wrap.prepend(line); nav.append(l.wrap);
       const dotY = (b) => b.offsetTop + 15;
       return { update: (i) => { l.update(i); const bs = l.buttons(); if (!bs.length) return;
@@ -148,8 +156,10 @@
 
   // (Back, in the bar above, lines up with the nav's left edge)
   const place = () => {
-    const sh = sheetOf(), ok = !!(sh && view && view.place(sh.getBoundingClientRect()));
-    if (ok) document.documentElement.style.setProperty("--an-back-left", Math.round(nav.getBoundingClientRect().left) + "px");
+    // (measured from the layout, not the screen: while a case study turns in (page-flip.js) the sheet and the nav are
+    // mid-turn, but their column and the nav's own position don't move)
+    const sh = sheetOf(), ok = !!(sh && view && view.place(sh.parentElement.getBoundingClientRect()));
+    if (ok) document.documentElement.style.setProperty("--an-back-left", Math.round(innerWidth - parseFloat(nav.style.right) - nav.offsetWidth) + "px");
     else document.documentElement.style.removeProperty("--an-back-left");
     return ok;
   };
@@ -182,7 +192,15 @@
     if (sheetOf()) sheetWatch.observe(sheetOf());
     nav.classList.toggle("on", !!scroller && place());
   };
-  new MutationObserver(() => requestAnimationFrame(build)).observe(document.documentElement, { childList: true, subtree: true });
+  // (once a frame at most, however many changes came in it; and not while a case study turns in or out (page-flip.js),
+  // as reading the sections' layout then stalled the turn: it runs again just after)
+  let due = 0;
+  const kick = () => { due ||= requestAnimationFrame(() => {
+    due = 0;
+    if (document.querySelector(".pf-flip")) { setTimeout(kick, 120); return; }
+    build();
+  }); };
+  new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true });
 
   // a work card under the pointer tells its stamp, which turns to full colour (media/stamp.html)
   let hovered = null;
@@ -293,9 +311,13 @@
   const HEAVY = /coverflow\.html/;
   const park = (f) => { if (f.dataset.parked) return; f.dataset.parked = f.getAttribute("src"); f.setAttribute("src", "about:blank"); };
   const wake = (f) => { const s = f.dataset.parked; if (!s) return; delete f.dataset.parked; f.setAttribute("src", s); };
+  // (while a case study's page turns in or out (page-flip.js) the frames in view wait for it to land: three whole
+  // pages loading mid-turn made it stutter; their pictures stand in meanwhile)
+  const turning = () => !!document.querySelector(".pf-flip, html.pf-wait");
+  const soon = (f) => turning() ? setTimeout(() => soon(f), 120) : f.isConnected && f.getBoundingClientRect().width && wake(f);
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     if (e.boundingClientRect.width === 0) park(e.target);
-    else if (e.isIntersecting) wake(e.target);
+    else if (e.isIntersecting) soon(e.target);
   }), { rootMargin: "800px" });
   const watch = () => document.querySelectorAll('iframe[src*="pick="]:not([data-io])').forEach((f) => {
     f.dataset.io = 1;
@@ -350,7 +372,9 @@
       if (f) f.style.removeProperty("background");
     });
     let ask = 0;
-    const near = () => { ask = 0; document.querySelectorAll("iframe[data-near][data-parked]").forEach((f) => {
+    // (not while a case study's page is turning in or out, content/page-flip.js: measuring the frames and starting
+    // whole pages loading then made the turn stutter; their pictures stand in until it lands)
+    const near = () => { ask = 0; if (document.querySelector(".pf-flip, html.pf-wait")) return; document.querySelectorAll("iframe[data-near][data-parked]").forEach((f) => {
       const r = f.getBoundingClientRect();
       if (!r.width || r.top > innerHeight + 1000 || r.bottom < -1000) return;
       const s = f.dataset.parked; delete f.dataset.parked; f.setAttribute("src", s);
@@ -599,20 +623,29 @@ new MutationObserver(() => {
     if (/^(?:\.\.\/|\/)?(index\.html)?(#.*)?$/.test(href)) return "/";
     return href;
   };
+  // When he can't answer (the worker is down, errs or takes over 20s), he says so and offers the same question again,
+  // instead of the app's stock bio, which would read as his answer
+  const failed = (query) => ({ ok: true, json: async () => ({
+    text: "Tino couldn't reach his notes just now. Try again in a moment, or email Anoushka at [anoushkaghosh.official@gmail.com](mailto:anoushkaghosh.official@gmail.com).",
+    suggestions: [query],
+  }) });
   window.__askTino = async ({ query, contextSlug, selectedText }) => {
     const page = WORK.includes(contextSlug) || PLAY.includes(contextSlug) ? `projects/${contextSlug}.html` : "index.html";
     try {
       const r = await fetch(WORKER, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: query, quote: selectedText || undefined, page, history: history.slice(-8) }),
+        // (Safari before 16 has no AbortSignal.timeout: there, no time limit rather than every question failing)
+        signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
       });
-      if (!r.ok) return { ok: false, json: async () => ({}) };
+      if (!r.ok) return failed(query);
       const { reply, chips } = await r.json();
+      if (!reply) return failed(query);
       const text = (reply || "").replace(/\]\(([^)\s]+)\)/g, (all, href) => { const h = link(href); return `](${h.startsWith("/") ? location.origin + h : h})`; });   // (the app reads a bare path as a domain)
       history.push({ role: "user", text: query }, { role: "assistant", text });
       return { ok: true, json: async () => ({ text, suggestions: Array.isArray(chips) ? chips : [] }) };
     } catch (e) {
-      return { ok: false, json: async () => ({}) };
+      return failed(query);
     }
   };
 })();
@@ -708,7 +741,16 @@ new MutationObserver(() => {
       clip.style.top = r.top - h.top + 8 - (EDGE + 28) * k + "px"; // the torn top edge sits ~8px below the sheet box
     });
   };
-  new MutationObserver(place).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  // (once a frame, before it's drawn: it measured the sheet at every change to the page, dozens a frame while a case
+  // study opens or closes, each one making the browser lay the whole page out again)
+  // (and once more as things settle, 0.3 s and 0.9 s after the last change: a sheet coming forward eases into place
+  // for a while after its last change, which left the clip a couple of px off)
+  let due = 0, tail = 0;
+  const soon = () => {
+    due ||= requestAnimationFrame(() => { due = 0; place(); });
+    clearTimeout(tail); tail = setTimeout(() => { place(); tail = setTimeout(place, 600); }, 300);
+  };
+  new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   addEventListener("resize", place);
   place();
 })();
@@ -744,4 +786,239 @@ new MutationObserver(() => {
   new MutationObserver(open).observe(document.documentElement, { childList: true, subtree: true });
   addEventListener("popstate", open);
   open();
+})();
+
+// Keyboard and screen readers. An open case study is a dialog: what's behind it (the desk, its sheets, the hidden
+// Work list) goes inert, focus moves to Back, and on close it returns to the card that opened it. Tino's panel takes
+// focus when it opens, reads its answers out, and Esc closes him before the case study under him. Each page names its
+// browser tab.
+(() => {
+  const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+  const open = () => [...document.querySelectorAll("[data-modal-scroll]")].find(vis);
+  const tinoInput = () => [...document.querySelectorAll('input[placeholder^="Ask anything"]')].find(vis);
+  const tinoClose = () => [...document.querySelectorAll('button[aria-label="Close Assistant"]')].find(vis);
+  const tinoPanel = (i) => i && (i.closest("aside") || i.closest('[class*="fixed"]') || i.parentElement);
+  const parked = new Set();
+  let opener = null, wasOpen = null, wasTino = null, base = null;
+
+  const release = () => { parked.forEach((e) => e.removeAttribute("inert")); parked.clear(); };
+  const park = (ov, keep) => {
+    const now = new Set();
+    for (let a = ov; a && a !== document.body; a = a.parentElement)
+      for (const s of a.parentElement.children)
+        // (a blog stamp's lightbox, .lb, is a dialog over the case study: inert, its × fell through to the case study
+        // under it and closed that instead)
+        if (s !== a && !/^(SCRIPT|STYLE|NEXT-ROUTE-ANNOUNCER)$/.test(s.tagName) && !s.classList.contains("lb") && !keep.some((k) => k && s.contains(k))) now.add(s);
+    parked.forEach((e) => { if (!now.has(e)) { e.removeAttribute("inert"); parked.delete(e); } });
+    now.forEach((e) => { if (!e.hasAttribute("inert")) e.setAttribute("inert", ""); parked.add(e); });
+  };
+  // (only when it changes: setting the same title still rewrites it, a change to the page that ran this again 120ms
+  // later, about 8 times a second for as long as the page was open, waking every other watcher on the page too)
+  const name = (s) => { if (document.title !== s) document.title = s; };
+  const titleOf = () => {
+    const p = location.pathname.replace(/\/$/, "");
+    return { "/about": "About", "/play": "Playground", "/blog": "Blog" }[p] || (p === "/work" ? "Work" : "");
+  };
+
+  const tick = () => {
+    const ov = open();
+    // the stamps on the Work cards are pictures: off the Tab order and out of the reading
+    document.querySelectorAll('iframe[src*="stamp.html"]:not([tabindex])').forEach((f) => { f.tabIndex = -1; f.setAttribute("aria-hidden", "true"); });
+    document.querySelectorAll('[role="button"]:not([aria-label])').forEach((c) => { const h = c.querySelector("h3"); if (h) c.setAttribute("aria-label", "Open case study: " + h.textContent.trim()); });
+    if (ov) {
+      const h1 = ov.querySelector("h1");
+      if (h1 && !h1.id) h1.id = "pf-case-title";
+      ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+      if (h1) ov.setAttribute("aria-labelledby", h1.id);
+      ov.querySelectorAll('button[title^="Back"]:not([aria-label])').forEach((b) => b.setAttribute("aria-label", "Back to work"));
+      // (TL;DR / Full story says which one is on)
+      ov.querySelectorAll('div[class*="shadow-[0_12px_32px"][class*="p-1"]').forEach((sw) => {
+        if (!sw.hasAttribute("role")) { sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Story length"); }
+        sw.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.className.includes("bg-[#141414]"))));
+      });
+      park(ov, [ov, tinoPanel(tinoInput())]);
+      if (wasOpen !== ov) {
+        const a = document.activeElement;
+        if (!wasOpen) opener = a && a !== document.body && !ov.contains(a) ? (a.closest('[role="button"]')?.getAttribute("aria-label") || a) : null;
+        wasOpen = ov;
+        // (phones: her name on the page behind showed through beside Back)
+        if (innerWidth < 1024) document.querySelectorAll("h1,h2,a,span,p").forEach((e) => { if (!e.dataset.pfName && !e.children.length && e.textContent.trim() === "Anoushka Ghosh" && !ov.contains(e)) e.dataset.pfName = "1"; });
+        // (only when it was opened from the page: a deep link leaves focus alone, and Tab still starts inside it)
+        const back = [...ov.querySelectorAll('button[title^="Back"]')].find(vis);
+        if (back && opener && !ov.contains(document.activeElement)) back.focus({ preventScroll: true });
+      }
+      if (h1) name(h1.textContent.trim() + " | Anoushka Ghosh");
+    } else if (wasOpen) {
+      wasOpen = null; release();
+      document.querySelectorAll('[data-modal-scroll][role="dialog"]').forEach((o) => { o.removeAttribute("role"); o.removeAttribute("aria-modal"); });
+      const card = typeof opener === "string" ? [...document.querySelectorAll('[role="button"]')].find((c) => c.getAttribute("aria-label") === opener && vis(c)) : opener;
+      if (card?.isConnected) card.focus({ preventScroll: true });
+      opener = null;
+    }
+    if (!ov) { const t = titleOf(); base ??= document.title; name(t ? t + " | Anoushka Ghosh" : base); }
+
+    // Tino
+    const inp = tinoInput();
+    if (inp) {
+      if (!inp.hasAttribute("aria-label")) inp.setAttribute("aria-label", "Ask Tino a question");
+      const panel = tinoPanel(inp);
+      if (panel && !panel.hasAttribute("role")) { panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Ask Tino"); }
+      const log = panel?.querySelector('[class*="overflow-y-auto"]');
+      if (log && !log.hasAttribute("role")) { log.setAttribute("role", "log"); log.setAttribute("aria-live", "polite"); }
+      // (on a computer; a phone would open its keyboard over his suggestions)
+      if (wasTino !== inp) { wasTino = inp; if (innerWidth >= 1024) inp.focus({ preventScroll: true }); }
+    } else if (wasTino) {
+      wasTino = null;
+      const ask = [...document.querySelectorAll('button[title="Ask Tino about this project"], button[aria-label="Open AI assistant"]')].find(vis);
+      if (ask && (!document.activeElement || document.activeElement === document.body)) ask.focus({ preventScroll: true });
+    }
+  };
+  // (batched, a little after the page settles: the case study's turn-in changes classes on every frame)
+  let queued = 0, first = 0;
+  const run = () => { first = 0; tick(); };
+  new MutationObserver(() => { clearTimeout(queued); first ||= performance.now(); queued = setTimeout(run, performance.now() - first > 600 ? 0 : 120); })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("popstate", () => requestAnimationFrame(tick));
+  tick();
+
+  // Esc closes the top layer first: Tino, then the case study under him
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const x = tinoClose();
+    if (!x) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    x.click();
+    // (focus goes back to the button that opened him, once his pane has slid away)
+    setTimeout(() => [...document.querySelectorAll('button[title="Ask Tino about this project"], button[aria-label="Open AI assistant"]')].find(vis)?.focus({ preventScroll: true }), 400);
+  }, true);
+})();
+
+// Fixes from the Dec 24 design audit (refactoring-ui, web-typography, iOS HIG, microinteractions): reading width,
+// headline breaks, one focus ring, contrast on small text, and on phones 16px in Tino's input (iOS zooms into anything
+// smaller), 44pt touch areas on small controls and an 11px floor for the small caps labels.
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+section[id^="reader-block-"] p[class*="leading-[1.68]"]{max-width:62ch}
+[data-modal-scroll] :is(h1,h2,h3){text-wrap:balance}
+:focus-visible{outline:2px solid #8E2F6B;outline-offset:3px}
+input[placeholder^="Ask anything"]:focus-visible{outline:none}
+input[placeholder^="Ask anything"]::placeholder{color:rgba(18,22,27,.68)!important;opacity:1}
+.pf-disc{color:rgba(18,22,27,.68)!important}
+.pf-num{color:#55595F}.group:hover .pf-num{color:#12161B}
+.pf-sub{color:#70706C!important}
+.pf-read{color:rgba(255,255,255,.78)!important}
+.pf-skip{color:#fff!important;background:rgba(20,40,90,.55)!important;border-color:rgba(255,255,255,.3)!important}
+.pf-skip:hover{background:rgba(20,40,90,.72)!important}
+.pf-tap{display:inline-block;padding-block:4px}
+html:has(.will-change-transform.pf-fade:not(.pf-off)),html:has(.will-change-transform.pf-fade:not(.pf-off)) body{overscroll-behavior:none}
+@media (min-width:1024px){div:has(> button.fixed.top-5.left-5):has(> div .will-change-transform.pf-fade:not(.pf-off))::before{content:"";position:absolute;inset:0 0 auto;height:112px;z-index:70;pointer-events:none;background:linear-gradient(180deg,rgb(255 255 255/.96) 0%,rgb(255 255 255/.88) 45%,rgb(255 255 255/0) 100%)}}
+@media (max-width:1023px){
+input[placeholder^="Ask anything"]{font-size:16px!important}
+button[aria-label="Open AI assistant"]{min-width:44px!important;min-height:44px!important}
+:is(button[aria-label="Close Assistant"],button[aria-label="Send query"],[data-modal-scroll] button[title^="Back"],[data-modal-scroll] div[class*="shadow-[0_12px_32px"][class*="p-1"] button){position:relative}
+:is(button[aria-label="Close Assistant"],button[aria-label="Send query"])::after{content:"";position:absolute;inset:-10px}
+:is(button[aria-label^="Flip card"],.pf-skip)::after{content:"";position:absolute;inset:-13px -4px}
+.pf-skip{right:72px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)!important}
+div:has(> button.fixed.top-5.left-5):has(> div .will-change-transform.pf-fade:not(.pf-off))::before{content:"";position:fixed;inset:0 0 auto;height:96px;z-index:84;pointer-events:none;background:linear-gradient(180deg,rgb(255 255 255/.96) 0%,rgb(255 255 255/.88) 45%,rgb(255 255 255/0) 100%)}
+[data-modal-scroll] button[title^="Back"]::after{content:"";position:absolute;inset:-3px -2px}
+[data-modal-scroll] div[class*="shadow-[0_12px_32px"][class*="p-1"] button::after{content:"";position:absolute;inset:-9px 0}
+:is([class*="text-[9px]"],[class*="text-[9.5px]"],[class*="text-[10px]"],[class*="text-[10.5px]"]){font-size:11px!important}
+html:has([data-modal-scroll][role="dialog"]) [data-pf-name]{visibility:hidden}
+}`;
+  document.head.append(css);
+})();
+
+// Addresses for the Blog and the Playground's open projects, so a link, a refresh and the browser's Back all work.
+// The app already opens the Blog at /blog and brings Work back at /work; it just didn't change the address when the
+// Blog came forward from "scribbled thoughts". A Playground project's lightbox gets /play?open=<slug>: Back closes it,
+// and the address opens it.
+(() => {
+  const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+  const path = () => location.pathname.replace(/\/$/, "");
+  const PLAY = { coverflow: "Coverflow", floe: "Floe", tower: "The Tower", ctrlz: "ctrl z", candle: "Candle onboarding", somnia: "Somnia", bumpy: "Bumpy AI" };
+
+  // Blog (computers: on phones it's a tab)
+  const blogFront = () => {
+    const h = [...document.querySelectorAll("h1,h2")].find((x) => x.textContent.trim() === "Blog" && vis(x));
+    if (!h) return null;
+    const r = h.getBoundingClientRect(), t = document.elementFromPoint(r.x + 5, r.y + 5);
+    return !!t && h.contains(t);
+  };
+  let settle = 0;
+  const blog = () => {
+    if (innerWidth < 1024 || new URLSearchParams(location.search).has("project")) return;
+    const p = path(), on = blogFront();
+    if (on === null) return;
+    if (on && p === "/work") history.pushState(history.state, "", "/blog");
+    else if (!on && p === "/blog") history.pushState(history.state, "", "/work");
+  };
+
+  // Playground lightbox
+  const box = () => [...document.querySelectorAll("button, a")].filter((b) => /back to playground/i.test(b.textContent) && b.textContent.length < 40 && vis(b))[0];
+  const shown = () => {
+    const b = box();
+    if (!b) return null;
+    let c = b; for (let i = 0; i < 6 && c.parentElement; i++) c = c.parentElement;
+    const text = c.innerText || "";
+    return Object.keys(PLAY).find((s) => new RegExp(`(^|\\n)${PLAY[s].replace(/ /g, "\\s+")}(\\n|$)`, "i").test(text)) || null;
+  };
+  const card = (slug) => {
+    const t = PLAY[slug];
+    const hits = [...document.querySelectorAll("h2,h3,p,span,div")].filter((e) => e.children.length === 0 && e.textContent.trim() === t && vis(e) && !e.closest('[aria-hidden="true"],.pf-off'));
+    // (the canvas repeats every card; the one nearest the middle of the screen)
+    hits.sort((a, b) => { const d = (e) => { const r = e.getBoundingClientRect(); return Math.hypot(r.x - innerWidth / 2, r.y - innerHeight / 2); }; return d(a) - d(b); });
+    return hits[0];
+  };
+  let mine = false;   // (the address entry for the open project is one this pushed, so closing can step back over it)
+  let arriving = 0;   // (while a project named in the address is opening, the address stays as it is)
+  const play = () => {
+    if (path() !== "/play" || new URLSearchParams(location.search).has("project")) return;
+    const want = new URLSearchParams(location.search).get("open"), now = shown();
+    if (arriving && Date.now() < arriving && now !== want) return;
+    if (now && now !== want) {
+      if (want) history.replaceState(history.state, "", `/play?open=${now}`);   // (← → moved to another project)
+      else { history.pushState(history.state, "", `/play?open=${now}`); mine = true; }
+    } else if (!now && want && mine) { mine = false; history.back(); }
+    else if (!now && want && !mine) history.replaceState(history.state, "", "/play");
+  };
+  // (once the page settles, or every 600 ms while something on it keeps changing)
+  let first = 0;
+  const run = () => { first = 0; blog(); play(); };
+  const tick = () => { clearTimeout(settle); first ||= performance.now(); settle = setTimeout(run, performance.now() - first > 600 ? 0 : 350); };
+  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+  // arriving at /play?open=<slug> (a link, a refresh, or Forward): open it once the cards are there
+  const arrive = () => {
+    if (path() !== "/play") return;
+    const want = new URLSearchParams(location.search).get("open");
+    const now = shown();
+    if (!want) { if (now) dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return; }   // (Back closes it)
+    if (now === want || !PLAY[want]) return;
+    const t0 = Date.now();
+    arriving = t0 + 8000;
+    // (and again until it's open: the app may not be listening yet)
+    const go = () => { if (shown() === want) { arriving = 0; return; } card(want)?.click(); if (Date.now() - t0 < 8000) setTimeout(go, 700); };
+    go();
+  };
+  addEventListener("popstate", () => { mine = false; setTimeout(arrive, 50); });
+  if (path() === "/play" && new URLSearchParams(location.search).get("open")) arriving = Date.now() + 9000;
+  setTimeout(arrive, 900);
+})();
+
+// The visual diary's film strips play only on About. On a computer the About sheet stays on the desk under Work and
+// Playground, so the strips kept running there unseen: three layers up to 5,500 px wide, moved and re-planned every
+// frame, which a lighter laptop (a MacBook Air, an integrated-graphics PC) feels in every other animation. Phones only
+// draw the diary on About.
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `@media (min-width:1024px){html:not([data-pf-about]) [class*="visual-diary-marquee"]{animation-play-state:paused!important}}`;
+  document.head.append(css);
+  const mark = () => document.documentElement.toggleAttribute("data-pf-about", location.pathname.replace(/\/$/, "") === "/about");
+  for (const k of ["pushState", "replaceState"]) { const o = history[k]; history[k] = function (...a) { const r = o.apply(this, a); mark(); return r; }; }
+  addEventListener("popstate", mark);
+  // (the app's start-up rewrites <html>'s attributes, which dropped the mark on a page opened straight onto About)
+  new MutationObserver(() => { const on = location.pathname.replace(/\/$/, "") === "/about"; if (on !== document.documentElement.hasAttribute("data-pf-about")) mark(); })
+    .observe(document.documentElement, { attributes: true });
+  mark();
 })();

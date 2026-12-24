@@ -21,7 +21,7 @@
 <script>// "Show only this": a copy of one of her project pages shows just one of its elements, run by her own page code
 // (so it behaves exactly as on her site), in light theme. The case study embeds these.
 //   ?pick=<section id>:<n>   the section's nth child (from 0), on a clear background, at w= (her column, 656px),
-//                            centred, and scaled down only if the frame is narrower
+//                            on the frame's left edge, and scaled down only if the frame is narrower
 //   ?only=<css selector>     that element, on white
 //   &tldr                    her page in TL;DR mode
 (() => {
@@ -93,13 +93,36 @@
     // (laid out at the width it has on her page, and scaled down if the frame is narrower; tells the case study
     // how tall it is, so its frame fits it exactly; side-nav.js listens)
     const W = +q.get("w") || (pickBy ? 656 : 880);
+    // Her page's layouts switch at its window's width (768px and 640px), and in here the "window" is this frame. On a
+    // phone that's right: the frame is ~350px and the element is shrunk to about half, so its type is drawn larger. But a
+    // case study narrowed by the Tino panel gives a 600-something px frame, which picked the phone layouts and type with
+    // hardly any shrinking: enormous text. So any frame that isn't phone-sized uses the layouts her page has on a laptop.
+    const ROOMY = 520, LAPTOP = 1280;
+    const orig = new WeakMap();   // (each width rule's own condition, before any change)
+    const fits = (text, w) => text.split(",").some((q) => [...q.matchAll(/\((min|max)-width:\s*(\d+)px\)/g)].every(([, m, v]) => (m === "min" ? w >= +v : w <= +v)));
+    let roomy = null;
+    const layouts = (force) => {
+      const now = innerWidth >= ROOMY;
+      if (now === roomy && !force) return;
+      roomy = now;
+      for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+        for (const r of rs) {
+          if (!r.media) continue;
+          if (!orig.has(r)) { if (!/width/.test(r.media.mediaText)) continue; orig.set(r, r.media.mediaText); }
+          const text = orig.get(r);
+          r.media.mediaText = !now ? text : fits(text, LAPTOP) ? "all" : "not all";
+        } }
+    };
+    addEventListener("load", () => { layouts(true); fit(); });
     const fit = () => {
+      layouts();
       // (while Coverflow's prototype or an Expand is out full screen, it fills this frame: the layout waits until it's back)
       if (document.documentElement.classList.contains("cz-out") || document.documentElement.classList.contains("pick-out")) return;
       const k = Math.min(1, innerWidth / W);
       const w = pickBy ? W : k < 1 ? W : innerWidth;
       t.style.setProperty("width", w + "px", "important");
-      t.style.setProperty("left", k < 1 ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
+      // (a picked block starts on the case study's left edge, under its title, instead of centred in the column)
+      t.style.setProperty("left", k < 1 || pickBy ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
       Object.assign(t.style, { transform: k < 1 ? `scale(${k})` : "", transformOrigin: "0 0" });
       // (a light/dark switch lines up with the top of the card beside it)
       t.querySelectorAll(".panel > .mode-switch").forEach((b) => { const c = b.parentElement.querySelector(".panel-card"); if (c) b.style.setProperty("--ms-top", c.offsetTop + "px"); });
@@ -172,8 +195,8 @@
               <h1 class="project-title">Redesigning a denials platform so revenue cycle teams go from alert to fix faster</h1>
               <div class="project-meta">
                 <div><p class="project-meta-label">Role</p><p class="project-meta-value">Product designer</p><p class="project-meta-value">Led the research</p></div>
-                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">3 fellow students</p><p class="project-meta-value">Healthcare client</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Research</p><p class="project-meta-value">Design</p><p class="project-meta-value">Prototyping</p></div>
+                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">September – December 2025</p></div>
+                <div><p class="project-meta-label">Skills</p><p class="project-meta-value">User research</p><p class="project-meta-value">Product design</p><p class="project-meta-value">Prototyping</p></div>
               </div>
               <div class="brief">
                 <div><p class="brief-label">Problem</p><p>Finding out why claims were denied took too many clicks, filters typed by hand and a trip to Excel.</p></div>
@@ -316,7 +339,7 @@
 
               <section id="dashboard" data-toc="Dashboard" class="project-subsection project-content-grid">
                 <div class="project-content-text"><p class="project-subsection-label">Dashboard</p><h2>Goal: fewer steps, clearer insights, faster decisions.</h2></div>
-                <div class="project-content-text"><p>The old home stacked numbers, lists and charts in one long column. Hover the markers to see what each part of the new one does.</p></div>
+                <div class="project-content-text"><p>The old home stacked numbers, lists and charts in one long column. Hover or tap the markers to see what each part of the new one does.</p></div>
                 <div class="project-content-media"><figure class="annot" style="margin:0"><div class="figure-media annot-media" style="aspect-ratio:1456 / 860"><div class="annot-stage"><img src="../media/denials/dashboard.webp" alt="Redesigned dashboard: a band of case, intervention and task cards, then a weekly cases chart and a status breakdown"><div class="annot-state" data-i="2" aria-hidden="true"><i class="annot-bar" style="left:13.9%;top:57%;width:5.9%;height:21.9%"></i><span class="annot-tip" style="left:16.85%;top:56%"><b>Jul 2</b><br>Priority 30 · Regular 26</span></div><button type="button" class="hot" style="--x:9%;--y:20%;--mx:9%;--my:28%" data-f="2.7,16,38.9,37.4" data-i="0" aria-label="Totals and the high-priority list share a card, so the most urgent case is one click from home.">1</button><button type="button" class="hot" style="--x:84%;--y:20%;--mx:84%;--my:28%" data-f="77.3,16,97.2,37.4" data-i="1" aria-label="My tasks keeps each person's follow-ups on the home screen.">2</button><button type="button" class="hot" style="--x:18%;--y:62%;--mx:26%;--my:62%" data-f="2.8,48.4,58.7,84.3" data-i="2" aria-label="Hover a bar for its priority and regular counts, instead of reading them off the axis.">3</button><button type="button" class="hot" style="--x:70%;--y:58%;--mx:70%;--my:66%" data-f="59.9,48.4,97.2,84.3" data-i="3" aria-label="Status reads as one stacked bar with counts, so the backlog shows at a glance.">4</button></div></div><figcaption>The new dashboard</figcaption><ol class="annot-list"><li data-i="0">Totals and the high-priority list share a card, so the most urgent case is one click from home.</li><li data-i="1">My tasks keeps each person's follow-ups on the home screen.</li><li data-i="2">Hover a bar for its priority and regular counts, instead of reading them off the axis.</li><li data-i="3">Status reads as one stacked bar with counts, so the backlog shows at a glance.</li></ol></figure></div>
               </section>
 
@@ -362,13 +385,13 @@
                 <div class="project-content-text"><h2>From alert to fix, in four screens.</h2></div>
                 <div class="project-content-media" style="display:flex;flex-direction:column;gap:14px">
                   <div class="proto-tabs" data-proto-tabs role="tablist" aria-label="Step in the workflow">
-                    <button type="button" role="tab" aria-selected="true" data-v="dashboard" data-cap="Spot it: hover the bars to see priority and regular cases for each day.">1. Spot</button>
+                    <button type="button" role="tab" aria-selected="true" data-v="dashboard" data-cap="Spot it: hover or tap the bars to see priority and regular cases for each day.">1. Spot</button>
                     <button type="button" role="tab" aria-selected="false" data-v="cases" data-cap="Find it: open Filters or Columns, sort any column, or search.">2. Find</button>
-                    <button type="button" role="tab" aria-selected="false" data-v="case" data-cap="Understand it: hover a comment to see the month it explains.">3. Understand</button>
+                    <button type="button" role="tab" aria-selected="false" data-v="case" data-cap="Understand it: hover or tap a comment to see the month it explains.">3. Understand</button>
                     <button type="button" role="tab" aria-selected="false" data-v="start" data-cap="Fix it: name the intervention and step through the four screens.">4. Fix</button>
                   </div>
                   <div class="proto" style="aspect-ratio:1456 / 860"><iframe src="../media/denials/app.html?v=dashboard" title="Interactive recreation of the redesigned denials platform" loading="lazy"></iframe></div>
-                  <p class="proto-cap" aria-live="polite">Spot it: hover the bars to see priority and regular cases for each day.</p>
+                  <p class="proto-cap" aria-live="polite">Spot it: hover or tap the bars to see priority and regular cases for each day.</p>
                 </div>
               </section>
 
@@ -376,7 +399,7 @@
                 <div class="project-content-text"><div class="divider"></div></div>
                 <p class="project-section-label project-content-text">Impact &amp; reflection</p>
                 <div class="project-content-text"><h2>A shorter path from “what spiked?” to “who's fixing it?”</h2></div>
-                <div class="project-content-text"><p>We handed the client a clickable prototype, marked-up designs with the reasons behind each change, and a final report. For users, the redesign means fewer clicks and a clear next step. For the client and its customers, it means more accurate prioritization and faster work on high-dollar denials.</p></div>
+                <div class="project-content-text"><p>We handed the client a clickable prototype, marked-up designs with the reasons behind each change, and a final report. For users, the redesign means fewer clicks and a clear next step. It's designed to help teams prioritize high-dollar denials and work them faster.</p></div>
                 <!-- From the team's final deliverables (design proposal and presentation). Nothing shipped, so no outcome numbers. -->
                 <div class="project-content-text">
                   <div class="stats accent">

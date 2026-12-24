@@ -4,12 +4,13 @@
   <script data-forward>/* The old portfolio's page: the new site only uses it for the sections it shows inside a case study (framed, or ?pick / ?only). Opened on its own, it goes to the project on the new site. */ (() => { const q = new URLSearchParams(location.search); if (window.top === window && !q.has("pick") && !q.has("only")) location.replace("/work?project=automl"); })();</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AutoML Evaluations</title>
+  <title>AutoML Compare Models</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles.css?v=20261130w">
+  <link rel="stylesheet" href="../media/automl/matrix.css?v=1">
   <style>@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }</style>
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
   <script>/* Opened from its card on the landing: the page carries on the card's transition (styles.css, data-from-card). (Got ready in the background beforehand, it checks when it's actually shown.) */ (() => { const check = () => { try { const f = JSON.parse(sessionStorage.getItem("fromCard") || "null"), h = document.documentElement; sessionStorage.removeItem("fromCard"); if (f && new URL(f.href).pathname === location.pathname) { h.dataset.fromCard = f.tx; h.style.setProperty("--card-tint", f.tint); h.style.setProperty("--card-deep", f.deep); if (f.from) { h.style.setProperty("--fc-dx", f.from.dx + "px"); h.style.setProperty("--fc-dy", f.from.dy + "px"); h.style.setProperty("--fc-sx", f.from.sx); h.style.setProperty("--fc-sy", f.from.sy); } if (f.vt != null) { window.heroStart = { vt: f.vt, at: f.at }; dispatchEvent(new Event("herostart")); } } } catch {} }; if (document.prerendering) document.addEventListener("prerenderingchange", check, { once: true }); else check(); })();</script>
@@ -18,10 +19,24 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:image" content="https://www.anoushkaghosh.com/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
+  <style>
+    /* The matrices sit on a white card inside a soft slate panel (the hero's colours) */
+    .mx-panel { display: flex; flex-direction: column; gap: 14px; }
+    .mx-panel .mx { box-shadow: 0 1px 3px rgba(30, 40, 60, .08); }
+    .mx-cap { margin: 0; font-size: 14px; color: var(--ink-80); }
+    /* The exploration tabs' matrices (and captions) share one spot, so the panel is as tall as the tallest and never jumps */
+    .mx-layers { display: grid; }
+    .mx-layers > * { grid-area: 1 / 1; }
+    .mx-panel .mx-layers > [hidden] { display: block; visibility: hidden; }
+    .mx-issues { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 14px; color: var(--ink-80); }
+    .rb-interviews { display: grid; gap: 18px; }
+    .rb-quotes { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .rb-quotes li { padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--ink-55) 30%, transparent); font-style: italic; }
+  </style>
 <script>// "Show only this": a copy of one of her project pages shows just one of its elements, run by her own page code
 // (so it behaves exactly as on her site), in light theme. The case study embeds these.
 //   ?pick=<section id>:<n>   the section's nth child (from 0), on a clear background, at w= (her column, 656px),
-//                            centred, and scaled down only if the frame is narrower
+//                            on the frame's left edge, and scaled down only if the frame is narrower
 //   ?only=<css selector>     that element, on white
 //   &tldr                    her page in TL;DR mode
 (() => {
@@ -93,13 +108,36 @@
     // (laid out at the width it has on her page, and scaled down if the frame is narrower; tells the case study
     // how tall it is, so its frame fits it exactly; side-nav.js listens)
     const W = +q.get("w") || (pickBy ? 656 : 880);
+    // Her page's layouts switch at its window's width (768px and 640px), and in here the "window" is this frame. On a
+    // phone that's right: the frame is ~350px and the element is shrunk to about half, so its type is drawn larger. But a
+    // case study narrowed by the Tino panel gives a 600-something px frame, which picked the phone layouts and type with
+    // hardly any shrinking: enormous text. So any frame that isn't phone-sized uses the layouts her page has on a laptop.
+    const ROOMY = 520, LAPTOP = 1280;
+    const orig = new WeakMap();   // (each width rule's own condition, before any change)
+    const fits = (text, w) => text.split(",").some((q) => [...q.matchAll(/\((min|max)-width:\s*(\d+)px\)/g)].every(([, m, v]) => (m === "min" ? w >= +v : w <= +v)));
+    let roomy = null;
+    const layouts = (force) => {
+      const now = innerWidth >= ROOMY;
+      if (now === roomy && !force) return;
+      roomy = now;
+      for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+        for (const r of rs) {
+          if (!r.media) continue;
+          if (!orig.has(r)) { if (!/width/.test(r.media.mediaText)) continue; orig.set(r, r.media.mediaText); }
+          const text = orig.get(r);
+          r.media.mediaText = !now ? text : fits(text, LAPTOP) ? "all" : "not all";
+        } }
+    };
+    addEventListener("load", () => { layouts(true); fit(); });
     const fit = () => {
+      layouts();
       // (while Coverflow's prototype or an Expand is out full screen, it fills this frame: the layout waits until it's back)
       if (document.documentElement.classList.contains("cz-out") || document.documentElement.classList.contains("pick-out")) return;
       const k = Math.min(1, innerWidth / W);
       const w = pickBy ? W : k < 1 ? W : innerWidth;
       t.style.setProperty("width", w + "px", "important");
-      t.style.setProperty("left", k < 1 ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
+      // (a picked block starts on the case study's left edge, under its title, instead of centred in the column)
+      t.style.setProperty("left", k < 1 || pickBy ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
       Object.assign(t.style, { transform: k < 1 ? `scale(${k})` : "", transformOrigin: "0 0" });
       // (a light/dark switch lines up with the top of the card beside it)
       t.querySelectorAll(".panel > .mode-switch").forEach((b) => { const c = b.parentElement.querySelector(".panel-card"); if (c) b.style.setProperty("--ms-top", c.offsetTop + "px"); });
@@ -159,36 +197,36 @@
     .observe(document.body || html, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
 })();
 </script></head>
-<body data-root="../" data-page="project" data-title="AutoML Evaluations">
-  <!-- Every screen is recreated in media/automl/app.html. Layouts follow the old Hive Compare Models page and the shipped Evaluations pages; the pet-photo evaluations and their numbers are made up. -->
+<body data-root="../" data-page="project" data-title="AutoML Compare Models">
+  <!-- Every matrix is coded (media/automl/matrix.js), recreated from her AutoML Figma files and the live Compare Models page. The pet-photo models and all their numbers are made up. -->
   <div class="shell">
     <div class="page-margin" style="flex:1;display:flex;flex-direction:column">
       <div class="grid-12" style="flex:1">
         <main class="content">
           <article class="case-study fade-in d1">
-            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #8A93AB 48%, #EEF0F5), #EEF0F5 55%, color-mix(in srgb, #2B3242 16%, #EEF0F5))"><iframe src="../media/automl/hero.html?light&v=2" title="The old Compare Models page gives every Best badge to one row, though five rows score 100%; then the shipped Compare Evaluations page" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="project-hero" style="background:radial-gradient(140% 120% at 90% 0%, color-mix(in srgb, #8A93AB 48%, #EEF0F5), #EEF0F5 55%, color-mix(in srgb, #2B3242 16%, #EEF0F5))"><iframe src="../media/automl/hero.html?light&v=3" title="Which model is better? The 2024 matrix stacks both models' numbers in one blue grid; then the shipped matrix fills each cell with the better model's colour, and hovering a cell shows both numbers" loading="lazy" tabindex="-1"></iframe></div>
 
             <div class="project-measure">
-              <h1 class="project-title">Which model wins? Turning AutoML's confusing leaderboard into evaluations people can trust</h1>
+              <h1 class="project-title">Which model is better? Comparing two models' confusion matrices in AutoML</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Sole designer</p><p class="project-meta-value">Intern</p></div>
-                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">PMs</p><p class="project-meta-value">Engineers</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Heuristic evaluation</p><p class="project-meta-value">Competitive analysis</p><p class="project-meta-value">Design</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Sole designer (intern)</p></div>
+                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">June – August 2025</p></div>
+                <div><p class="project-meta-label">Skills</p><p class="project-meta-value">User interviews</p><p class="project-meta-value">Competitive analysis</p><p class="project-meta-value">Product design</p></div>
               </div>
               <div class="brief">
-                <div><p class="brief-label">Problem</p><p>Teams couldn't tell which model to ship. Compare Models showed a wall of numbers and no way to decide.</p></div>
+                <div><p class="brief-label">Problem</p><p>AutoML could compare two models' scores, but not where each one gets confused. Their confusion matrices were hard to read together.</p></div>
                 <svg class="brief-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                <div class="brief-solution"><p class="brief-label">Solution</p><p>Evaluations: runs compared side by side, with every metric explained and the settings behind each result.</p></div>
+                <div class="brief-solution"><p class="brief-label">Solution</p><p>One matrix with both models in every cell, each in its own colour, so you see who did better and by how much.</p></div>
               </div>
-              <!-- The results up front, as the other case studies show them (this page has one version, so always). No usage numbers exist: these are read from the old and shipped screens. -->
+              <!-- The results up front, as the other case studies show them. No usage numbers exist: these are counts from her work. -->
               <div class="tldr-impact">
-                <p class="tldr-impact-line">Customers can now see which model wins, and why.</p>
+                <p class="tldr-impact-line">Teams compare two models' mistakes in one matrix.</p>
                 <div class="stats accent">
-                  <div><p class="stat">6 → 1</p><p>six “Best” badges on one tied row became one table with ties in plain sight</p></div>
-                  <div><p class="stat">6 of 6</p><p>metrics explain themselves, and say whether higher or lower is better</p></div>
-                  <div><p class="stat">9</p><p>run settings one tab away from every result</p></div>
+                  <div><p class="stat">Live</p><p>shipped in 2025, still in Deploy AutoML's Compare Models</p></div>
+                  <div><p class="stat">3 → 1</p><p>ways to compare a cell explored, one shipped</p></div>
+                  <div><p class="stat">4</p><p>tools reviewed: Vertex AI, Dataiku, BigML and Weights &amp; Biases</p></div>
                 </div>
-                <p class="tldr-impact-note">Shipped August 2025, still live in Deploy AutoML</p>
+                <p class="tldr-impact-note">Shipped 2025, still live in Deploy AutoML</p>
               </div>
             </div>
 
@@ -197,34 +235,48 @@
               <section id="overview" data-toc="Overview" class="project-content-grid">
                 <div class="project-content-text"><div class="divider"></div></div>
                 <p class="project-section-label project-content-text">Overview</p>
-                <div class="project-content-text"><h2>Six models. Five score 100% on everything. One gets every “Best” badge, and the page never says why.</h2></div>
-                <div class="project-content-text"><p>Hive AutoML lets teams train image and language models without code. Once you've trained a few, you need to know which one to ship. The Compare Models page was supposed to answer that, but it showed a wall of numbers and no way to decide between them.</p></div>
-                <div class="project-content-media" style="display:flex;flex-direction:column;gap:14px">
-                  <div class="proto-tabs" role="tablist" aria-label="Old screen" data-before-tabs>
-                    <button type="button" role="tab" aria-selected="true" data-show="table">The leaderboard</button>
-                    <button type="button" role="tab" aria-selected="false" data-show="matrix">The confusion matrix</button>
-                  </div>
-                  <figure class="annot" style="margin:0" data-before="table"><div class="figure-media annot-media" style="aspect-ratio:2912 / 1492"><div class="annot-stage"><img src="../media/automl/before-leaderboard.webp" alt="Recreation of the old Compare Models leaderboard: six models, five at 100% on every metric, with Best badges on the first row only"><button type="button" class="hot" style="--x:94.5%;--y:27%;--mx:94.5%;--my:27%" data-i="0" data-f="28.6,21.9,91.8,32" aria-label="Every metric on the first row says Best, but four other rows score exactly the same.">1</button><button type="button" class="hot" style="--x:37.5%;--y:16%;--mx:37.5%;--my:16%" data-i="1" data-f="28.4,12,36.5,21.1" aria-label="The star next to Balanced Accuracy doesn't say what it means.">2</button><button type="button" class="hot" style="--x:90%;--y:9%;--mx:90%;--my:9%" data-i="2" data-f="92,6,95.1,12" aria-label="The control for choosing metrics is an unlabelled icon, and for object detection it starts with no metrics at all.">3</button></div></div><figcaption>Recreated from the old Compare Models page. Hover a number to zoom in.</figcaption><ol class="annot-list"><li data-i="0">Every metric on the first row says Best, but four other rows score exactly the same.</li><li data-i="1">The star next to Balanced Accuracy doesn't say what it means.</li><li data-i="2">The control for choosing metrics is an unlabelled icon, and for object detection it starts with no metrics at all.</li></ol></figure>
-                  <figure class="annot" style="margin:0" data-before="matrix" hidden><div class="figure-media annot-media" style="aspect-ratio:2912 / 1860"><div class="annot-stage"><img src="../media/automl/before-matrix-overlay.webp" alt="Recreation of the old confusion matrix comparison: two models drawn in one grid, with one number in each corner of every cell and blended colours" loading="lazy"><button type="button" class="hot" style="--x:56.6%;--y:54%;--mx:56.6%;--my:54%" data-i="0" data-f="39.4,40.5,73.9,94.4" aria-label="Both models share one grid: one model's number sits in each cell's top-left corner, the other's in the bottom-right.">1</button><button type="button" class="hot" style="--x:76.5%;--y:81%;--mx:76.5%;--my:81%" data-i="1" data-f="39.4,40.5,73.9,94.4" aria-label="Where the two colours overlap they blend into grey, so you can't tell which model a shade belongs to.">2</button><button type="button" class="hot" style="--x:61%;--y:33%;--mx:61%;--my:33%" data-i="2" data-f="42.4,25.4,57.6,30.4" aria-label="“0 / 4” and “2 / 4” sit under the models with no label saying what they count.">3</button><button type="button" class="hot" style="--x:78%;--y:24.5%;--mx:78%;--my:24.5%" data-i="3" data-f="29.9,21.8,75.5,27.1" aria-label="The colour swatches sit on opposite sides of the names, and the tiny arrows are the only way to switch models.">4</button></div></div><figcaption>Recreated from the old Compare Models page. Hover a number to zoom in.</figcaption><ol class="annot-list"><li data-i="0">Both models share one grid: one model's number sits in each cell's top-left corner, the other's in the bottom-right.</li><li data-i="1">Where the two colours overlap they blend into grey, so you can't tell which model a shade belongs to.</li><li data-i="2">“0 / 4” and “2 / 4” sit under the models with no label saying what they count.</li><li data-i="3">The colour swatches sit on opposite sides of the names, and the tiny arrows are the only way to switch models.</li></ol></figure>
-                </div>
-                <div class="project-content-text"><p>I was the only designer on it. I redesigned it around <b>Evaluations</b>: each one is a run you can read, trace and compare side by side. It shipped in August 2025.</p></div>
+                <div class="project-content-text"><h2>You've trained two models. Which one do you ship?</h2></div>
+                <div class="project-content-text"><p>Hive AutoML lets teams train image and text classifiers without writing code. After a few training runs, someone has to pick one. Scores like accuracy only tell part of the story. The confusion matrix shows the rest: which classes a model mixes up, and how often.</p></div>
+                <div class="project-content-text"><p>Compare Models put two models' scores side by side, but reading their confusion matrices together was hard. In summer 2025 I was the design intern on AutoML and the only designer on this feature.</p></div>
               </section>
 
-              <section id="research" data-toc="Research" class="project-content-grid section-fill">
+              <section id="start" data-toc="Where it started" class="project-content-grid section-fill">
+                <div class="project-content-text"><div class="divider"></div></div>
+                <p class="project-section-label project-content-text">Where it started</p>
+                <div class="project-content-text"><h2>Fifty numbers in one shade of blue.</h2></div>
+                <div class="project-content-text"><p>The 2024 design for comparing matrices stacked both models' numbers in each cell of one blue grid. The PR and ROC curves already compared well, with one line per model. The matrix was the part people had to work out for themselves.</p></div>
+                <div class="project-content-media">
+                  <div class="panel mx-panel" style="background:#8A93AB24">
+                    <p class="panel-label">The 2024 design, recreated</p>
+                    <div class="mx" data-mx="stacked"></div>
+                    <ol class="mx-issues">
+                      <li>Both numbers are the same colour, so you have to remember which model is on top.</li>
+                      <li>To find the better model, you compare 25 pairs of numbers yourself.</li>
+                      <li>Nothing shows how big a gap is. Bird, the cell that matters most here, looks like every other cell.</li>
+                    </ol>
+                  </div>
+                </div>
+              </section>
+
+              <section id="research" data-toc="Research" class="project-content-grid">
                 <div class="project-content-text"><div class="divider"></div></div>
                 <p class="project-section-label project-content-text">Research</p>
-                <div class="project-content-text"><h2>Two people ask “which one wins?” for different reasons.</h2></div>
-                <div class="project-content-text"><p>I interviewed Alberto, turned what I heard into two personas, and took apart how four competitors handle comparisons.</p></div>
+                <div class="project-content-text"><h2>People compared models by hand, outside AutoML.</h2></div>
+                <div class="project-content-text"><p>I interviewed two people who train models on AutoML, turned what I heard into two personas, and looked at how four other tools compare models.</p></div>
                 <div class="project-content-media">
-                  <div class="panel" style="background:#8F7CD61c" data-board>
+                  <div class="panel" style="background:#8A93AB24" data-board>
                     <div class="cx-label-row">
                       <p class="panel-label">Research board</p>
-                      <div class="cx-tabs" role="tablist" aria-label="Research"><button type="button" role="tab" aria-selected="true" data-tab="interview">Interview</button><button type="button" role="tab" aria-selected="false" data-tab="personas">Personas</button><button type="button" role="tab" aria-selected="false" data-tab="competitors">Competitors</button></div>
+                      <div class="cx-tabs" role="tablist" aria-label="Research"><button type="button" role="tab" aria-selected="true" data-tab="interview">Interviews</button><button type="button" role="tab" aria-selected="false" data-tab="personas">Personas</button><button type="button" role="tab" aria-selected="false" data-tab="competitors">Competitors</button></div>
                     </div>
                     <div class="panel-card rb" data-pane="interview">
-                      <div class="rb-interview">
-                        <img src="../media/automl/alberto.webp" alt="Anoushka and Alberto smiling at a meeting table, with whiteboard sketches behind them" loading="lazy">
-                        <div><p class="rb-k">User interview</p><p class="rb-h">With Alberto</p><p>We talked through how comparing models in AutoML really goes, from picking runs to deciding which one to ship.</p></div>
+                      <div class="rb-interviews">
+                        <div class="rb-interview">
+                          <img src="../media/automl/alberto.webp" alt="Anoushka and Alberto smiling at a meeting table, with whiteboard sketches behind them" loading="lazy">
+                          <div><p class="rb-k">User interview</p><p class="rb-h">With Alberto</p><p>We talked through how comparing models in AutoML really goes, from picking runs to deciding which one to ship.</p></div>
+                        </div>
+                        <div><p class="rb-k">User interview</p><p class="rb-h">With Talha, who trains models on AutoML</p><p>He walked me through comparing two models. Most of it happened outside AutoML: he deployed both, ran the same data through each, then exported and parsed the results.</p>
+                          <ul class="rb-quotes"><li>“Have to do it manually.”</li><li>“None of the models seem compatible to compare with each other.”</li><li>“It's hard to, like, move the datasets around.”</li></ul></div>
                       </div>
                     </div>
                     <div class="panel-card rb rb-flat" data-pane="personas" hidden>
@@ -245,63 +297,85 @@
                     </div>
                     <div class="panel-card rb rb-flat" data-pane="competitors" hidden>
                       <div class="rb-comp">
-                        <div class="cc-grid"><article class="cc"><header><span class="cc-mono" style="background:#E8F0FE" title="Google Cloud"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/></svg></span><h3>Vertex AI</h3></header><p class="cc-plus">Rich metrics, and TensorBoard to track them over time.</p><p class="cc-minus">Comparing confusion matrices means juggling tabs, and it assumes deep Google Cloud know-how.</p></article><article class="cc"><header><span class="cc-mono" style="background:#E3F5F4"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#2AB1AC" d="M12 0a12 12 0 1 0 12 12A12 12 0 0 0 12 0zm6.527 15.34H12.5v-.934h6.026zm-.739-8.73s-.412.543-.193 1.995c.41 2.724-1.02 5.15-3.56 5.15h-1.87s-1.835-.092-2.933 1.01c-3.263 3.269-4.04 4.116-4.274 4.233-.15.08-.188-.093-.188-.093l9.644-11.891c-.203-2.145 2.34-2.715 3.278-1.13l.884-.248zm-1.599-.614a.476.476 0 1 0 .47.474.476.476 0 0 0-.47-.474z"/></svg></span><h3>Dataiku</h3></header><p class="cc-plus">You crown a “champion model”, so a comparison ends in a decision.</p><p class="cc-minus">Confusion matrices are compared by hand, never side by side.</p></article><article class="cc"><header><span class="cc-mono cc-bigml" style="background:#F2F7E8"><b>ml</b></span><h3>BigML</h3></header><p class="cc-plus">Overlaid ROC and PR curves, and side-by-side matrices.</p><p class="cc-minus">So much freedom it overwhelms, and it's hard to scope a comparison to one dataset.</p></article><article class="cc"><header><span class="cc-mono" style="background:#1A1C1F"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#FFBE00" d="M2.48 0a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm19.04 0a1.55 1.55 0 1 0 0 3.101 1.55 1.55 0 0 0 0-3.101zM12 2.295a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zM2.48 5.272a2.48 2.48 0 1 0 0 4.96 2.48 2.48 0 0 0 0-4.96zm19.04 0a2.48 2.48 0 1 0 0 4.96 2.48 2.48 0 0 0 0-4.96zM12 8.496a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm-9.52 3.907a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm19.04 0a1.55 1.55 0 1 0 0 3.102 1.55 1.55 0 0 0 0-3.102zM12 13.767a2.48 2.48 0 1 0 0 4.962 2.48 2.48 0 0 0 0-4.962zm-9.52 3.907a2.48 2.48 0 1 0 .001 4.962 2.48 2.48 0 0 0 0-4.962zm19.04.93a1.55 1.55 0 1 0 0 3.102 1.55 1.55 0 0 0 0-3.101zM12 20.9a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1Z"/></svg></span><h3>Weights &amp; Biases</h3><span class="cc-tag">Not a competitor</span></header><p class="cc-plus">Logs each run's settings next to its scores, so you can see why it won.</p><p class="cc-minus">The bar I measured the gap against.</p></article></div>
-                        <div class="cc-gap">
-                          <div><p class="rb-k">The gap</p><p class="cc-gap-h">None of the three shows which settings changed between runs.</p><p>You can see that one model won, but not why. That's where AutoML could stand out.</p></div>
-                          <table aria-label="Example: settings compared across two runs"><thead><tr><th>Setting</th><th>Run A</th><th>Run B</th></tr></thead><tbody><tr class="on"><td>Epochs</td><td>10</td><td>20</td></tr><tr><td>Batch size</td><td>32</td><td>32</td></tr><tr class="on"><td>Learning rate</td><td>0.001</td><td>0.0005</td></tr></tbody></table>
-                        </div>
+                        <div class="cc-grid"><article class="cc"><header><span class="cc-mono" style="background:#E8F0FE" title="Google Cloud"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/></svg></span><h3>Vertex AI</h3></header><p class="cc-plus">Rich metrics, and TensorBoard to track them over time.</p><p class="cc-minus">Comparing confusion matrices means juggling tabs, and it assumes deep Google Cloud know-how.</p></article><article class="cc"><header><span class="cc-mono" style="background:#E3F5F4"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#2AB1AC" d="M12 0a12 12 0 1 0 12 12A12 12 0 0 0 12 0zm6.527 15.34H12.5v-.934h6.026zm-.739-8.73s-.412.543-.193 1.995c.41 2.724-1.02 5.15-3.56 5.15h-1.87s-1.835-.092-2.933 1.01c-3.263 3.269-4.04 4.116-4.274 4.233-.15.08-.188-.093-.188-.093l9.644-11.891c-.203-2.145 2.34-2.715 3.278-1.13l.884-.248zm-1.599-.614a.476.476 0 1 0 .47.474.476.476 0 0 0-.47-.474z"/></svg></span><h3>Dataiku</h3></header><p class="cc-plus">You crown a “champion model”, so a comparison ends in a decision.</p><p class="cc-minus">Confusion matrices are compared by hand, never side by side.</p></article><article class="cc"><header><span class="cc-mono cc-bigml" style="background:#F2F7E8"><b>ml</b></span><h3>BigML</h3></header><p class="cc-plus">Overlaid ROC and PR curves, and side-by-side matrices.</p><p class="cc-minus">So much freedom it overwhelms, and it's hard to scope a comparison to one dataset.</p></article><article class="cc"><header><span class="cc-mono" style="background:#1A1C1F"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#FFBE00" d="M2.48 0a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm19.04 0a1.55 1.55 0 1 0 0 3.101 1.55 1.55 0 0 0 0-3.101zM12 2.295a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zM2.48 5.272a2.48 2.48 0 1 0 0 4.96 2.48 2.48 0 0 0 0-4.96zm19.04 0a2.48 2.48 0 1 0 0 4.96 2.48 2.48 0 0 0 0-4.96zM12 8.496a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm-9.52 3.907a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm19.04 0a1.55 1.55 0 1 0 0 3.102 1.55 1.55 0 0 0 0-3.102zM12 13.767a2.48 2.48 0 1 0 0 4.962 2.48 2.48 0 0 0 0-4.962zm-9.52 3.907a2.48 2.48 0 1 0 .001 4.962 2.48 2.48 0 0 0 0-4.962zm19.04.93a1.55 1.55 0 1 0 0 3.102 1.55 1.55 0 0 0 0-3.101zM12 20.9a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1Z"/></svg></span><h3>Weights &amp; Biases</h3><span class="cc-tag">Not a competitor</span></header><p class="cc-plus">Logs each run's settings next to its scores, so you can see why it won.</p></article></div>
                       </div>
                     </div>
                   </div>
                 </div>
-                <div class="project-content-text"><p>Google's <a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-model-registry" target="_blank" rel="noopener noreferrer">post on the Vertex AI Model Registry</a> gave me the backbone: evaluation belongs to a model's versioned history.</p></div>
-                <div class="project-content-text"><p class="mission"><span>The insight</span>People weren't comparing models. They were comparing runs: one model, one snapshot of data, one set of settings. That run needed a home.</p></div>
+                <div class="project-content-text"><p>Google's <a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-model-registry" target="_blank" rel="noopener noreferrer">post on the Vertex AI Model Registry</a> shaped how I framed it: you evaluate a model against its own earlier versions, on the same data.</p></div>
+                <div class="project-content-text"><p class="mission"><span>Design goal</span>Show both models' mistakes in one matrix, without hiding a single number.</p></div>
               </section>
 
-              <section id="design" data-toc="The redesign" class="project-content-grid">
+              <section id="explore" data-toc="Explorations" class="project-content-grid section-fill">
                 <div class="project-content-text"><div class="divider"></div></div>
-                <p class="project-section-label project-content-text">The redesign</p>
-                <div class="project-content-text"><h2>Evaluations: every result can be read, traced and compared.</h2></div>
-                <div class="project-content-text"><p>Try it. Tick two evaluations and compare them, click any evaluation name to open its results, then open Evaluation info to see the settings behind it.</p></div>
-                <div class="project-content-media" style="display:flex;flex-direction:column;gap:14px">
-                  <div class="proto-tabs" data-proto-tabs role="tablist" aria-label="Screen">
-                    <button type="button" role="tab" aria-selected="true" data-v="list" data-cap="Pick: balanced accuracy and status on every row. Tick any two, then Compare Evaluations.">1. Pick</button>
-                    <button type="button" role="tab" aria-selected="false" data-v="compare" data-cap="Compare: one table with every metric, then the confusion matrices side by side. Open Prompts to see why the second run won, or click a name to open its results.">2. Compare</button>
-                    <button type="button" role="tab" aria-selected="false" data-v="results" data-cap="Understand: click any metric to see what it means and whether higher is better.">3. Understand</button>
-                    <button type="button" role="tab" aria-selected="false" data-v="info" data-cap="Trace: every setting the run used, next to its latency, tokens, cost and data.">4. Trace</button>
+                <p class="project-section-label project-content-text">Explorations</p>
+                <div class="project-content-text"><h2>Three ways to answer “who did better here?”</h2></div>
+                <div class="project-content-text"><p>Each cell holds two numbers, one per model. I tried three ways to show them, and several colour pairs so the two models never blend together.</p></div>
+                <div class="project-content-media">
+                  <div class="panel mx-panel" style="background:#8A93AB24" data-mx-tabs>
+                    <div class="seg" role="tablist" aria-label="Exploration">
+                      <button type="button" role="tab" aria-selected="true" data-mx-show="better">Better model</button>
+                      <button type="button" role="tab" aria-selected="false" data-mx-show="diff">Difference</button>
+                      <button type="button" role="tab" aria-selected="false" data-mx-show="split">Split cells</button>
+                      <button type="button" role="tab" aria-selected="false" data-mx-show="summary">Summary line</button>
+                    </div>
+                    <div class="mx-layers">
+                    <div class="mx" data-mx="better" data-mx-pane="better"></div>
+                    <div class="mx" data-mx="diff" data-mx-pane="diff" hidden></div>
+                    <div class="mx" data-mx="split" data-mx-pane="split" hidden></div>
+                    <div class="mx" data-mx="summary" data-mx-pane="summary" hidden></div>
+                    </div>
+                    <div class="mx-layers">
+                    <p class="mx-cap" data-mx-pane="better">Better model: each cell takes the colour of the model that did better there. It's the fastest read, and it hides every number.</p>
+                    <p class="mx-cap" data-mx-pane="diff" hidden>Difference: each cell shows how many points the better model wins by. You see the gap, but not the values behind it.</p>
+                    <p class="mx-cap" data-mx-pane="split" hidden>Split cells: each model gets half of every cell, with its own number in its own corner. Nothing is hidden, and every cell is busy.</p>
+                    <p class="mx-cap" data-mx-pane="summary" hidden>Summary line: one sentence above the matrix counting the cells each model won. It was part of my iterations and didn't make the build.</p>
+                    </div>
+                    <p class="tradeoff"><span>Trade-off</span>Better model and Difference were the quickest to read, but they hid the numbers. Cat (83% vs 82%) looked the same as Bird (88% vs 41%). Split cells kept both values at the cost of a busier cell, so I kept the corners and dropped the split.</p>
                   </div>
-                  <div class="proto" style="aspect-ratio:1456 / 920"><iframe src="../media/automl/app.html?v=list" title="Interactive recreation of the shipped Evaluations pages" loading="lazy"></iframe></div>
-                  <p class="proto-cap" aria-live="polite">Pick: balanced accuracy and status on every row. Tick any two, then Compare Evaluations.</p>
+                </div>
+              </section>
+
+              <section id="solution" data-toc="The solution" class="project-content-grid">
+                <div class="project-content-text"><div class="divider"></div></div>
+                <p class="project-section-label project-content-text">The solution</p>
+                <div class="project-content-text"><h2>Both numbers in every cell, and one colour for the winner.</h2></div>
+                <div class="project-content-text"><p>Pick two models. Each gets a colour. In every cell, the first model's number is top left and the second's is bottom right, and the cell takes the colour of whichever did better. Ties stay grey. Try it: hover, tap or tab through the cells.</p></div>
+                <div class="project-content-media">
+                  <div class="panel mx-panel" style="background:#8A93AB24">
+                    <p class="panel-label">The live matrix, recreated</p>
+                    <div class="mx" data-mx="live"></div>
+                  </div>
                 </div>
                 <div class="project-content-text">
                   <div class="takeaways">
-                    <div><p>No mystery badges</p><p>Ties are visible, so “Best” went. The table shows every number and lets you read it.</p></div>
-                    <div><p>Every metric explains itself</p><p>A plain definition, and whether higher or lower is better, sits right where you read the number. That's for Ivy.</p></div>
-                    <div><p>Every result is traceable</p><p>Settings, prompt, data, speed and cost live on the evaluation. That's for Dane.</p></div>
-                    <div><p>Compare like with like</p><p>You pick from a short list of finished evaluations, with the version beside each name.</p></div>
+                    <div><p>Every number stays</p><p>Both values are always on screen, so 83% vs 82% never reads like 88% vs 41%.</p></div>
+                    <div><p>Colour names the winner</p><p>The fill shows who did better at a glance, and gets stronger the higher the winning number is.</p></div>
+                    <div><p>Ties look like ties</p><p>Grey cells mean the models agree, so your eye goes to the cells that differ.</p></div>
+                    <div><p>Hover for the detail</p><p>Each cell spells out both numbers and the classes it compares.</p></div>
                   </div>
                 </div>
+                <div class="project-content-text"><p>My handoff also counted the cells each model won, under its name. The build left the counts out.</p></div>
               </section>
 
               <section id="impact" data-toc="Impact &amp; reflection" class="project-content-grid section-fill">
                 <div class="project-content-text"><div class="divider"></div></div>
                 <p class="project-section-label project-content-text">Impact &amp; reflection</p>
-                <div class="project-content-text"><h2>From “Best… at what?” to a comparison you can defend.</h2></div>
-                <div class="project-content-text"><p>Evaluations shipped to production in August 2025 and replaced Compare Models as the way AutoML customers check and compare models. It is still live in Deploy AutoML today.</p></div>
-                <!-- Before → after counts read from the old and shipped screens. Anoushka: add real usage or feedback numbers here if you get them. -->
+                <div class="project-content-text"><h2>Still live, a year on.</h2></div>
+                <div class="project-content-text"><p>The new matrix shipped in 2025 and is still in Deploy AutoML's Compare Models today.</p></div>
                 <div class="project-content-text">
                   <div class="stats accent">
-                    <div><p class="stat-q">“Which one wins?”</p><p class="stat">1 table</p><p>Every metric on by default and ties in plain sight, instead of six “Best” badges on one tied row.</p></div>
-                    <div><p class="stat-q">“What does it mean?” · Ivy</p><p class="stat">6 of 6</p><p>Metrics explain themselves in plain words, and say whether higher or lower is better.</p></div>
-                    <div><p class="stat-q">“Why did it win?” · Dane</p><p class="stat">1 tab away</p><p>The prompt, data and all 9 run settings behind every result.</p></div>
+                    <div><p class="stat">Live</p><p>shipped in 2025, still in Compare Models</p></div>
+                    <div><p class="stat">3 → 1</p><p>ways to compare a cell explored, one shipped</p></div>
+                    <div><p class="stat">4</p><p>tools reviewed before I drew anything</p></div>
                   </div>
                 </div>
-                <!-- DRAFT reflection, written by Claude from the Figma file: Anoushka to rewrite in her own words. -->
+                <!-- DRAFT reflection, written by Claude from her files: Anoushka to rewrite in her own words. -->
                 <div class="project-content-text">
                   <div class="takeaways">
-                    <div><p>A label is a promise</p><p>“Best” looked helpful and meant nothing. Now I check what every badge, star and icon is claiming.</p></div>
-                    <div><p>Find the real object</p><p>The fix wasn't a better comparison screen. It was seeing that people compare runs, not models.</p></div>
-                    <div><p>What's next</p><p>Highlight the settings that differ between two evaluations right in Compare, so you see why one won without opening each run.</p></div>
+                    <div><p>“Clearer” has two meanings</p><p>Better model was the fastest to read. It also hid the one thing people needed before shipping a model: by how much.</p></div>
+                    <div><p>Watch people do it</p><p>Talha's walkthrough showed me the real comparison happened outside AutoML, by hand. That set the bar for what one screen had to answer.</p></div>
+                    <div><p>What's next</p><p>Bring back the win counts, so the matrix answers “which one?” before you read a single cell.</p></div>
                   </div>
                 </div>
               </section>
@@ -312,7 +386,10 @@
       </div>
     </div>
   </div>
+  <script src="../media/automl/matrix.js?v=1"></script>
   <script>
+    // Every matrix on the page draws itself from matrix.js.
+    document.querySelectorAll("[data-mx]").forEach((el) => AutoMLMatrix.draw(el, el.dataset.mx));
     // Research board: each tab shows its own card.
     document.querySelectorAll("[data-board]").forEach((board) => board.querySelector("[role=tablist]").addEventListener("click", (e) => {
       const b = e.target.closest("[data-tab]");
@@ -320,12 +397,12 @@
       board.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b));
       board.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
     }));
-    // The two old screens share one spot: the tabs swap which one shows.
-    document.querySelectorAll("[data-before-tabs]").forEach((tabs) => tabs.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-show]");
+    // Explorations: the tabs swap which matrix and caption show.
+    document.querySelectorAll("[data-mx-tabs]").forEach((panel) => panel.querySelector("[role=tablist]").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mx-show]");
       if (!b) return;
-      tabs.querySelectorAll("[data-show]").forEach((x) => x.setAttribute("aria-selected", x === b));
-      tabs.parentElement.querySelectorAll("[data-before]").forEach((f) => { f.hidden = f.dataset.before !== b.dataset.show; });
+      panel.querySelectorAll("[data-mx-show]").forEach((x) => x.setAttribute("aria-selected", x === b));
+      panel.querySelectorAll("[data-mx-pane]").forEach((p) => { p.hidden = p.dataset.mxPane !== b.dataset.mxShow; });
     }));
   </script>
   <script src="../site.js?v=20261206a"></script>

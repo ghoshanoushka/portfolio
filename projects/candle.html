@@ -21,7 +21,7 @@
 <script>// "Show only this": a copy of one of her project pages shows just one of its elements, run by her own page code
 // (so it behaves exactly as on her site), in light theme. The case study embeds these.
 //   ?pick=<section id>:<n>   the section's nth child (from 0), on a clear background, at w= (her column, 656px),
-//                            centred, and scaled down only if the frame is narrower
+//                            on the frame's left edge, and scaled down only if the frame is narrower
 //   ?only=<css selector>     that element, on white
 //   &tldr                    her page in TL;DR mode
 (() => {
@@ -93,13 +93,36 @@
     // (laid out at the width it has on her page, and scaled down if the frame is narrower; tells the case study
     // how tall it is, so its frame fits it exactly; side-nav.js listens)
     const W = +q.get("w") || (pickBy ? 656 : 880);
+    // Her page's layouts switch at its window's width (768px and 640px), and in here the "window" is this frame. On a
+    // phone that's right: the frame is ~350px and the element is shrunk to about half, so its type is drawn larger. But a
+    // case study narrowed by the Tino panel gives a 600-something px frame, which picked the phone layouts and type with
+    // hardly any shrinking: enormous text. So any frame that isn't phone-sized uses the layouts her page has on a laptop.
+    const ROOMY = 520, LAPTOP = 1280;
+    const orig = new WeakMap();   // (each width rule's own condition, before any change)
+    const fits = (text, w) => text.split(",").some((q) => [...q.matchAll(/\((min|max)-width:\s*(\d+)px\)/g)].every(([, m, v]) => (m === "min" ? w >= +v : w <= +v)));
+    let roomy = null;
+    const layouts = (force) => {
+      const now = innerWidth >= ROOMY;
+      if (now === roomy && !force) return;
+      roomy = now;
+      for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+        for (const r of rs) {
+          if (!r.media) continue;
+          if (!orig.has(r)) { if (!/width/.test(r.media.mediaText)) continue; orig.set(r, r.media.mediaText); }
+          const text = orig.get(r);
+          r.media.mediaText = !now ? text : fits(text, LAPTOP) ? "all" : "not all";
+        } }
+    };
+    addEventListener("load", () => { layouts(true); fit(); });
     const fit = () => {
+      layouts();
       // (while Coverflow's prototype or an Expand is out full screen, it fills this frame: the layout waits until it's back)
       if (document.documentElement.classList.contains("cz-out") || document.documentElement.classList.contains("pick-out")) return;
       const k = Math.min(1, innerWidth / W);
       const w = pickBy ? W : k < 1 ? W : innerWidth;
       t.style.setProperty("width", w + "px", "important");
-      t.style.setProperty("left", k < 1 ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
+      // (a picked block starts on the case study's left edge, under its title, instead of centred in the column)
+      t.style.setProperty("left", k < 1 || pickBy ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
       Object.assign(t.style, { transform: k < 1 ? `scale(${k})` : "", transformOrigin: "0 0" });
       // (a light/dark switch lines up with the top of the card beside it)
       t.querySelectorAll(".panel > .mode-switch").forEach((b) => { const c = b.parentElement.querySelector(".panel-card"); if (c) b.style.setProperty("--ms-top", c.offsetTop + "px"); });

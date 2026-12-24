@@ -21,7 +21,7 @@
 <script>// "Show only this": a copy of one of her project pages shows just one of its elements, run by her own page code
 // (so it behaves exactly as on her site), in light theme. The case study embeds these.
 //   ?pick=<section id>:<n>   the section's nth child (from 0), on a clear background, at w= (her column, 656px),
-//                            centred, and scaled down only if the frame is narrower
+//                            on the frame's left edge, and scaled down only if the frame is narrower
 //   ?only=<css selector>     that element, on white
 //   &tldr                    her page in TL;DR mode
 (() => {
@@ -93,13 +93,36 @@
     // (laid out at the width it has on her page, and scaled down if the frame is narrower; tells the case study
     // how tall it is, so its frame fits it exactly; side-nav.js listens)
     const W = +q.get("w") || (pickBy ? 656 : 880);
+    // Her page's layouts switch at its window's width (768px and 640px), and in here the "window" is this frame. On a
+    // phone that's right: the frame is ~350px and the element is shrunk to about half, so its type is drawn larger. But a
+    // case study narrowed by the Tino panel gives a 600-something px frame, which picked the phone layouts and type with
+    // hardly any shrinking: enormous text. So any frame that isn't phone-sized uses the layouts her page has on a laptop.
+    const ROOMY = 520, LAPTOP = 1280;
+    const orig = new WeakMap();   // (each width rule's own condition, before any change)
+    const fits = (text, w) => text.split(",").some((q) => [...q.matchAll(/\((min|max)-width:\s*(\d+)px\)/g)].every(([, m, v]) => (m === "min" ? w >= +v : w <= +v)));
+    let roomy = null;
+    const layouts = (force) => {
+      const now = innerWidth >= ROOMY;
+      if (now === roomy && !force) return;
+      roomy = now;
+      for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+        for (const r of rs) {
+          if (!r.media) continue;
+          if (!orig.has(r)) { if (!/width/.test(r.media.mediaText)) continue; orig.set(r, r.media.mediaText); }
+          const text = orig.get(r);
+          r.media.mediaText = !now ? text : fits(text, LAPTOP) ? "all" : "not all";
+        } }
+    };
+    addEventListener("load", () => { layouts(true); fit(); });
     const fit = () => {
+      layouts();
       // (while Coverflow's prototype or an Expand is out full screen, it fills this frame: the layout waits until it's back)
       if (document.documentElement.classList.contains("cz-out") || document.documentElement.classList.contains("pick-out")) return;
       const k = Math.min(1, innerWidth / W);
       const w = pickBy ? W : k < 1 ? W : innerWidth;
       t.style.setProperty("width", w + "px", "important");
-      t.style.setProperty("left", k < 1 ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
+      // (a picked block starts on the case study's left edge, under its title, instead of centred in the column)
+      t.style.setProperty("left", k < 1 || pickBy ? "0" : Math.round((innerWidth - w) / 2) + "px", "important");
       Object.assign(t.style, { transform: k < 1 ? `scale(${k})` : "", transformOrigin: "0 0" });
       // (a light/dark switch lines up with the top of the card beside it)
       t.querySelectorAll(".panel > .mode-switch").forEach((b) => { const c = b.parentElement.querySelector(".panel-card"); if (c) b.style.setProperty("--ms-top", c.offsetTop + "px"); });
@@ -170,9 +193,9 @@
             <div class="project-measure">
               <h1 class="project-title">Redesigning Mensio's Data Explorer for self-serve analysis</h1>
               <div class="project-meta">
-                <div><p class="project-meta-label">Role</p><p class="project-meta-value">One of two product designers</p></div>
-                <div><p class="project-meta-label">Collaborators</p><p class="project-meta-value">Enterprise Analytics team</p><p class="project-meta-value">Engineers</p></div>
-                <div><p class="project-meta-label">Scope</p><p class="project-meta-value">Research</p><p class="project-meta-value">Design</p><p class="project-meta-value">QA</p><p class="project-meta-value">Acting PM</p></div>
+                <div><p class="project-meta-label">Role</p><p class="project-meta-value">Product designer</p><p class="project-meta-value">Co-led with one other designer</p></div>
+                <div><p class="project-meta-label">Timeline</p><p class="project-meta-value">June – September 2026</p></div>
+                <div><p class="project-meta-label">Skills</p><p class="project-meta-value">User research</p><p class="project-meta-value">Product design</p><p class="project-meta-value">Design QA</p></div>
               </div>
               <div class="brief">
                 <div><p class="brief-label">Problem</p><p>Customers couldn't pull their own data. Every custom chart went through an analyst and took about a day.</p></div>
@@ -208,8 +231,8 @@
                     <p class="panel-label">Adding metrics, before and after</p>
                     <div class="panel-card compare-card">
                       <div class="compare" style="--pos: 50%; aspect-ratio: 1440 / 821">
-                        <img src="../media/mensio/sol-03-metrics.svg" alt="Guided Setup Metrics step: TV Sponsorship [Visual] picked, with its usual metrics added as chips" style="object-position: top">
-                        <img class="compare-before" src="../media/mensio/before-select-metric.svg" alt="The old Add Metric dialog listing every metric in every group at once">
+                        <img src="../media/mensio/sol-03-metrics.webp" alt="Guided Setup Metrics step: TV Sponsorship [Visual] picked, with its usual metrics added as chips" style="object-position: top">
+                        <img class="compare-before" src="../media/mensio/before-select-metric.webp" alt="The old Add Metric dialog listing every metric in every group at once">
                         <div class="compare-handle" aria-hidden="true"></div>
                         <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the old and new metric selection">
                         <button type="button" class="compare-tag compare-tag-before" data-pos="100">Before</button>
@@ -287,7 +310,7 @@
                     </div>
                   </div>
                 </div>
-                <div data-tldr-hide class="project-content-media"><div class="figure-grid cols-2"><figure class="annot"><div class="figure-media annot-media" style="aspect-ratio:1800 / 1015"><div class="annot-stage"><img src="../media/mensio/before-empty.svg" alt="The old chart builder: an empty canvas with an Add button and a list of table requirements"><button type="button" class="hot" style="--x:9.6%;--y:12.4%;--mx:19%;--my:12.4%" data-i="0" aria-label="One Add button for every metric, grouping, filter and date.">1</button><button type="button" class="hot" style="--x:42%;--y:32%;--mx:58%;--my:32%" data-i="1" aria-label="Nothing appears until the requirements are met.">2</button><button type="button" class="hot" style="--x:23%;--y:54%;--mx:36%;--my:54%" data-i="2" aria-label="The only guidance is a count: 1–10 metrics, 1–10 groupings, 1 date range.">3</button></div></div><figcaption>The old builder started from a blank canvas</figcaption><ol class="annot-list"><li data-i="0">One Add button for every metric, grouping, filter and date.</li><li data-i="1">Nothing appears until the requirements are met.</li><li data-i="2">The only guidance is a count: 1–10 metrics, 1–10 groupings, 1 date range.</li></ol></figure><figure class="annot"><div class="figure-media annot-media" style="aspect-ratio:1800 / 1026"><div class="annot-stage"><img src="../media/mensio/before-filters.svg" alt="The old chart builder with metrics, groupings and filters stacked as chips above the chart"><button type="button" class="hot" style="--x:48.9%;--y:14.6%;--mx:38%;--my:23.5%" data-i="0" aria-label="Every choice becomes a chip in one row, with nothing grouping related filters.">1</button><button type="button" class="hot" style="--x:18.6%;--y:61%;--mx:13%;--my:61%" data-i="1" aria-label="The requirements only count chips, so all three check off.">2</button><button type="button" class="hot" style="--x:89.4%;--y:12.5%;--mx:89.4%;--my:20.5%" data-i="2" aria-label="Fetch, top right, unlocks even if the filters don't belong together.">3</button></div></div><figcaption>Filters stacked up as chips, with no guidance on which go together</figcaption><ol class="annot-list"><li data-i="0">Every choice becomes a chip in one row, with nothing grouping related filters.</li><li data-i="1">The requirements only count chips, so all three check off.</li><li data-i="2">Fetch, top right, unlocks even if the filters don't belong together.</li></ol></figure></div></div>
+                <div data-tldr-hide class="project-content-media"><div class="figure-grid cols-2"><figure class="annot"><div class="figure-media annot-media" style="aspect-ratio:1800 / 1015"><div class="annot-stage"><img src="../media/mensio/before-empty.webp" alt="The old chart builder: an empty canvas with an Add button and a list of table requirements"><button type="button" class="hot" style="--x:9.6%;--y:12.4%;--mx:19%;--my:12.4%" data-i="0" aria-label="One Add button for every metric, grouping, filter and date.">1</button><button type="button" class="hot" style="--x:42%;--y:32%;--mx:58%;--my:32%" data-i="1" aria-label="Nothing appears until the requirements are met.">2</button><button type="button" class="hot" style="--x:23%;--y:54%;--mx:36%;--my:54%" data-i="2" aria-label="The only guidance is a count: 1–10 metrics, 1–10 groupings, 1 date range.">3</button></div></div><figcaption>The old builder started from a blank canvas</figcaption><ol class="annot-list"><li data-i="0">One Add button for every metric, grouping, filter and date.</li><li data-i="1">Nothing appears until the requirements are met.</li><li data-i="2">The only guidance is a count: 1–10 metrics, 1–10 groupings, 1 date range.</li></ol></figure><figure class="annot"><div class="figure-media annot-media" style="aspect-ratio:1800 / 1026"><div class="annot-stage"><img src="../media/mensio/before-filters.webp" alt="The old chart builder with metrics, groupings and filters stacked as chips above the chart"><button type="button" class="hot" style="--x:48.9%;--y:14.6%;--mx:38%;--my:23.5%" data-i="0" aria-label="Every choice becomes a chip in one row, with nothing grouping related filters.">1</button><button type="button" class="hot" style="--x:18.6%;--y:61%;--mx:13%;--my:61%" data-i="1" aria-label="The requirements only count chips, so all three check off.">2</button><button type="button" class="hot" style="--x:89.4%;--y:12.5%;--mx:89.4%;--my:20.5%" data-i="2" aria-label="Fetch, top right, unlocks even if the filters don't belong together.">3</button></div></div><figcaption>Filters stacked up as chips, with no guidance on which go together</figcaption><ol class="annot-list"><li data-i="0">Every choice becomes a chip in one row, with nothing grouping related filters.</li><li data-i="1">The requirements only count chips, so all three check off.</li><li data-i="2">Fetch, top right, unlocks even if the filters don't belong together.</li></ol></figure></div></div>
 
                 <div id="analysts" data-toc="Impact on analysts" class="project-subsection project-content-text">
                   <p class="project-subsection-label">Impact on analysts</p>
@@ -448,19 +471,22 @@
                       <button type="button" role="tab" aria-selected="false" data-pivot="2">Six steps → five</button>
                     </div>
                     <div class="mess-pair" data-pivot="0">
-                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-entry-three.svg" alt="Discarded design: Guided Flow, Custom and Create Using Preset as three separate options"></div></figure>
-                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/modal-chart-type.svg" alt="Final design: choose Guided Setup or Preset Templates"></div></figure>
+                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-entry-three.webp" alt="Discarded design: Guided Flow, Custom and Create Using Preset as three separate options"></div></figure>
+                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/modal-chart-type.webp" alt="Final design: choose Guided Setup or Preset Templates"></div></figure>
                       <figcaption>Presets, Guided and Custom confused the analytics team. We folded Custom into Guided Setup as “Frequently Selected Options.”</figcaption>
+                      <p class="tradeoff"><span>Trade-off</span>Power users lost Custom’s blank canvas. Keeping it meant one more decision before every chart, so we kept one path and carried their usual picks into Guided Setup.</p>
                     </div>
                     <div class="mess-pair" data-pivot="1" hidden>
-                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-fullpage.svg" alt="Discarded design: the wizard as a full page, with six steps listed on the left" loading="lazy"></div></figure>
-                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/modal-metrics-selected.svg" alt="Final design: the wizard in a modal, on the Metrics step" loading="lazy"></div></figure>
+                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-fullpage.webp" alt="Discarded design: the wizard as a full page, with six steps listed on the left" loading="lazy"></div></figure>
+                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/modal-metrics-selected.webp" alt="Final design: the wizard in a modal, on the Metrics step" loading="lazy"></div></figure>
                       <figcaption>Backend constraints required a modal, so we redesigned the micro-interactions to avoid modal-on-modal.</figcaption>
+                      <p class="tradeoff"><span>Trade-off</span>We gave up a full page’s room. Every step, filter list and tooltip had to fit inside the modal.</p>
                     </div>
                     <div class="mess-pair" data-pivot="2" hidden>
-                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-schedule.svg" alt="Discarded design: step 5 of 6, Frequency and Schedule, inside the modal" loading="lazy"></div></figure>
-                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/edit-chart.svg" alt="Final design: Schedule Report in the chart's nav bar" loading="lazy"></div></figure>
+                      <figure><p>Started with</p><div class="panel-card shot"><img src="../media/mensio/old-schedule.webp" alt="Discarded design: step 5 of 6, Frequency and Schedule, inside the modal" loading="lazy"></div></figure>
+                      <figure><p>Ended with</p><div class="panel-card shot"><img src="../media/mensio/edit-chart.webp" alt="Final design: Schedule Report in the chart's nav bar" loading="lazy"></div></figure>
                       <figcaption>We moved scheduling to the nav bar to keep the modal focused on building a chart.</figcaption>
+                      <p class="tradeoff"><span>Trade-off</span>People who schedule every chart now take one more step, from the nav bar once the chart is built. Everyone else gets a shorter wizard.</p>
                     </div>
                   </div>
                 </div>
@@ -498,19 +524,19 @@
                     </div>
                     <figure data-tldr-hide class="bento-tile bento-full">
                       <figcaption><span class="bento-n">01</span><span class="bento-title">One entry, two paths</span><span class="bento-desc">Six presets for common questions; Guided Setup for everything else.</span></figcaption>
-                      <div class="bento-shot"><img src="../media/mensio/sol-01-setup-crop.svg" alt="Create New Chart, Chart Setup: Guided Setup or Preset Templates, then a chart style" loading="lazy"></div>
+                      <div class="bento-shot"><img src="../media/mensio/sol-01-setup-crop.webp" alt="Create New Chart, Chart Setup: Guided Setup or Preset Templates, then a chart style" loading="lazy"></div>
                     </figure>
                     <figure data-tldr-hide class="bento-tile">
                       <figcaption><span class="bento-n">02</span><span class="bento-title">A linear flow</span><span class="bento-desc">Metrics → Date range → Grouping → Filters → Review, showing only options that fit.</span></figcaption>
-                      <div class="bento-shot"><img src="../media/mensio/sol-02-groupings-crop.svg" alt="Guided Setup modal: the five steps down the left, with Data Groupings active" loading="lazy"></div>
+                      <div class="bento-shot"><img src="../media/mensio/sol-02-groupings-crop.webp" alt="Guided Setup modal: the five steps down the left, with Data Groupings active" loading="lazy"></div>
                     </figure>
                     <figure data-tldr-hide class="bento-tile">
                       <figcaption><span class="bento-n">03</span><span class="bento-title">Smart defaults</span><span class="bento-desc">Picking a metric group pre-selects the usual metrics.</span></figcaption>
-                      <div class="bento-shot"><img src="../media/mensio/sol-03-metrics-crop.svg" alt="TV Sponsorship [Visual] selected, with its usual metrics added as pills at the top" loading="lazy"></div>
+                      <div class="bento-shot"><img src="../media/mensio/sol-03-metrics-crop.webp" alt="TV Sponsorship [Visual] selected, with its usual metrics added as pills at the top" loading="lazy"></div>
                     </figure>
                     <figure data-tldr-hide class="bento-tile">
                       <figcaption><span class="bento-n">04</span><span class="bento-title">Built-in guardrails</span><span class="bento-desc">Each filter explains its rules, like double-counting; invalid combinations are blocked.</span></figcaption>
-                      <div class="bento-shot"><img src="../media/mensio/sol-04-tooltip-crop.svg" alt="Filters step: each filter explains its rule, such as Teams double-counting games between two selected teams" loading="lazy"></div>
+                      <div class="bento-shot"><img src="../media/mensio/sol-04-tooltip-crop.webp" alt="Filters step: each filter explains its rule, such as Teams double-counting games between two selected teams" loading="lazy"></div>
                     </figure>
                     <figure data-tldr-hide class="bento-tile">
                       <figcaption><span class="bento-n">05</span><span class="bento-title">Hidden features, surfaced</span><span class="bento-desc">We found capabilities nobody knew existed, like multiple date ranges, and surfaced them with a Seasons date picker and scatterplot and heatmap presets.</span></figcaption>
@@ -518,7 +544,7 @@
                     </figure>
                     <figure data-tldr-hide class="bento-tile bento-full">
                       <figcaption><span class="bento-n">06</span><span class="bento-title">Shortcuts for power users</span><span class="bento-desc">Duplicate Chart, Add to Dashboard and Schedule Report cut repeated work.</span></figcaption>
-                      <div class="bento-shot"><img src="../media/mensio/sol-06-duplicate-crop.svg" alt="Chart page with Add to Dashboard, Schedule Report and Duplicate in the top bar" loading="lazy"></div>
+                      <div class="bento-shot"><img src="../media/mensio/sol-06-duplicate-crop.webp" alt="Chart page with Add to Dashboard, Schedule Report and Duplicate in the top bar" loading="lazy"></div>
                     </figure>
                   </div>
                 </div>
@@ -529,13 +555,13 @@
                       <div class="cx-tabs" role="tablist" aria-label="Guided Setup step"><button type="button" role="tab" aria-selected="true" aria-controls="gs-metrics">Metrics</button><button type="button" role="tab" aria-selected="false" aria-controls="gs-date" tabindex="-1">Date range</button><button type="button" role="tab" aria-selected="false" aria-controls="gs-groupings" tabindex="-1">Groupings</button><button type="button" role="tab" aria-selected="false" aria-controls="gs-filters" tabindex="-1">Filters</button><button type="button" role="tab" aria-selected="false" aria-controls="gs-review" tabindex="-1">Review</button></div>
                     </div>
                     <div class="panel-card shot gs-flow">
-                      <img id="gs-metrics" role="tabpanel" src="../media/mensio/gs-metrics-empty.svg" data-picked="../media/mensio/sol-03-metrics.svg" alt="Metrics step: In-Content and Paid metric categories, none picked yet">
-                      <img id="gs-date" role="tabpanel" src="../media/mensio/gs-date.svg" alt="Date Range step: a date range picked and added as a pill" hidden>
-                      <img id="gs-groupings" role="tabpanel" src="../media/mensio/sol-02-groupings.svg" alt="Data Groupings step: frequently selected options checked, other options collapsed below" hidden>
-                      <img id="gs-filters" role="tabpanel" src="../media/mensio/gs-filters.svg" alt="Filters step: frequently selected filters with values picked, each with a description of when to use it" hidden>
-                      <img id="gs-review" role="tabpanel" src="../media/mensio/gs-review.svg" alt="Review step: every selection summarised by section, each with an Edit button" hidden>
-                      <img class="gs-result" src="../media/mensio/gs-result.svg" alt="The fetched chart: a table of dummy rows for the chosen metrics, dates, groupings and filters" hidden>
-                      <div class="gs-scroll" hidden><img src="../media/mensio/gs-col-metrics.svg" alt="" loading="lazy"></div>
+                      <img id="gs-metrics" role="tabpanel" src="../media/mensio/gs-metrics-empty.webp" data-picked="../media/mensio/sol-03-metrics.webp" alt="Metrics step: In-Content and Paid metric categories, none picked yet">
+                      <img id="gs-date" role="tabpanel" src="../media/mensio/gs-date.webp" alt="Date Range step: a date range picked and added as a pill" hidden>
+                      <img id="gs-groupings" role="tabpanel" src="../media/mensio/sol-02-groupings.webp" alt="Data Groupings step: frequently selected options checked, other options collapsed below" hidden>
+                      <img id="gs-filters" role="tabpanel" src="../media/mensio/gs-filters.webp" alt="Filters step: frequently selected filters with values picked, each with a description of when to use it" hidden>
+                      <img id="gs-review" role="tabpanel" src="../media/mensio/gs-review.webp" alt="Review step: every selection summarised by section, each with an Edit button" hidden>
+                      <img class="gs-result" src="../media/mensio/gs-result.webp" alt="The fetched chart: a table of dummy rows for the chosen metrics, dates, groupings and filters" hidden>
+                      <div class="gs-scroll" hidden><img src="../media/mensio/gs-col-metrics.webp" alt="" loading="lazy"></div>
                       <div class="gs-fetching" hidden><span></span>Fetching data…</div>
                       <div class="gs-hotspots"></div>
                     </div>

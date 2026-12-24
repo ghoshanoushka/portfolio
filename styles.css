@@ -54,8 +54,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1816,6 +1816,9 @@ footer .links a:hover { color: var(--primary-ink); }
 .mess-pair .panel-card { aspect-ratio: 4 / 3; min-height: 0; padding: 0; display: block; }
 .mess-pair .panel-card img { height: 100%; object-fit: cover; object-position: top; }
 .mess-pair figcaption { grid-column: 1 / -1; color: var(--ink-80); font-size: 14px; }
+/* Trade-off: what a decision gave up. Same card on every case study. */
+.tradeoff { grid-column: 1 / -1; margin: 0; padding: 14px 18px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 8%, transparent); font-size: 15px; line-height: 1.55; color: var(--ink-80); }
+.tradeoff span { display: block; margin-bottom: 6px; font: 500 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 
 /* Annotated screenshots: numbered markers on the image and a matching list below. Choosing one
    frames its part of the screen and dims the rest. site.js sets --z/--tx/--ty and the box --bx/--by/--bw/--bh. */

@@ -502,6 +502,24 @@
         ],
         "createdAt": "2026-12-15T00:39:15.255Z",
         "reason": "user confirmed: recreation of the real Denials product"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "media/only-theme.css"
+        ],
+        "createdAt": "2026-12-15T23:14:33.221Z",
+        "reason": "user confirmed (Dec 14, 2026): keep the left accent bars (selected quote card, Denials gap-table rows); 'its ok to keep as is'"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "media/automl/hero.html"
+        ],
+        "createdAt": "2026-12-15T23:14:33.246Z",
+        "reason": "Claude: the AutoML hero is a recreation of the real product's evaluation UI (the shipped app's cards-in-panels), an intentional demo, same as the Denials hero exception"
       }
     ]
   }

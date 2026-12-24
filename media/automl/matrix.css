@@ -1,0 +1,50 @@
+/* The Compare Models confusion matrix (matrix.js). Drawn in Inter, as the product is.
+   Model colours: pink and green, as on the live page, darkened for text so every number passes AA on its cell. */
+.mx { --a: 214 64 122; --b: 112 158 18; --a-ink: #8E1646; --b-ink: #355200; --tie: 120 128 140; --mx-ink: #1F2633; --mx-sub: #5B6472;
+  font: 400 15px/1.3 Inter, system-ui, sans-serif; color: var(--mx-ink); background: #fff; border-radius: 12px; padding: 22px 24px 26px; box-sizing: border-box; }
+.mx *, .mx *::before { box-sizing: border-box; }
+.mx p { margin: 0; }
+.mx-ink-a { color: var(--a-ink); }
+.mx-ink-b { color: var(--b-ink); }
+.mx-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: 14px; color: var(--mx-sub); }
+.mx-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: -4px; }
+.mx-sw.mx-a { background: rgb(var(--a)); }
+.mx-sw.mx-b { background: rgb(var(--b)); }
+.mx-sw.mx-tie { background: rgb(var(--tie) / .35); }
+.mx-pick { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.mx-sel { display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px 8px 12px; border: 1px solid #D8DCE3; border-radius: 8px; font-weight: 500; }
+.mx-sel .mx-sw { margin: 0; }
+.mx-sel svg { width: 16px; height: 16px; fill: none; stroke: var(--mx-sub); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mx-vs { color: var(--mx-sub); }
+.mx-sum { margin-top: 14px !important; padding: 10px 14px; border-radius: 8px; background: #F3F4F7; text-align: center; font-size: 14.5px; }
+
+.mx-wrap { position: relative; display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto 1fr; margin-top: 18px; }
+.mx-axis-x { grid-column: 2; text-align: center; font-weight: 600; font-size: 14px; padding-left: 56px; margin-bottom: 8px !important; }
+.mx-axis-y { grid-row: 2; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 600; font-size: 14px; }
+.mx-grid { grid-column: 2; display: grid; grid-template-columns: 56px repeat(5, 1fr); gap: 5px; }
+.mx-col { text-align: center; font-size: 13px; color: var(--mx-sub); padding-bottom: 2px; }
+.mx-row { align-self: center; text-align: right; padding-right: 10px; font-size: 13px; color: var(--mx-sub); }
+.mx-cell { position: relative; aspect-ratio: 1.25; border-radius: 6px; overflow: hidden; outline: none; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+  background: rgb(var(--tie) / var(--t, .1)); transition: box-shadow .15s ease; }
+.mx-cell.mx-a { background: rgb(var(--a) / var(--t)); }
+.mx-cell.mx-b { background: rgb(var(--b) / var(--t)); }
+.mx-cell.mx-blue { background: rgb(52 98 186 / var(--t)); color: #16305F; }
+.mx-cell[tabindex]:hover, .mx-cell[tabindex]:focus-visible { box-shadow: inset 0 0 0 2px var(--mx-ink); }
+.mx-tl { position: absolute; left: 8px; top: 6px; }
+.mx-br { position: absolute; right: 8px; bottom: 6px; }
+.mx-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; font-weight: 600; }
+.mx-cell.mx-a .mx-mid { color: var(--a-ink); }
+.mx-cell.mx-b .mx-mid { color: var(--b-ink); }
+.mx-cell.mx-tie .mx-mid { color: var(--mx-sub); }
+.mx-stack { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.mx-split { background: #fff; }
+.mx-tri { position: absolute; inset: 0; }
+.mx-tri.mx-a { background: rgb(var(--a) / var(--t)); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.mx-tri.mx-b { background: rgb(var(--b) / var(--t)); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+.mx-tip { position: absolute; z-index: 3; display: grid; gap: 3px; padding: 9px 12px; border-radius: 8px; background: var(--mx-ink); color: #fff; font-size: 13px; white-space: nowrap;
+  pointer-events: none; opacity: 0; transform: translate(-50%, calc(-100% - 4px)); transition: opacity .15s ease; }
+.mx-tip.on { opacity: 1; transform: translate(-50%, calc(-100% - 8px)); transition: opacity .15s ease, transform .2s cubic-bezier(.2, 0, 0, 1); }
+.mx-tip .mx-ink-a { color: #FF9CC2; }
+.mx-tip .mx-ink-b { color: #C3E77A; }
+@media (prefers-reduced-motion: reduce) { .mx-tip, .mx-tip.on, .mx-cell { transition: none; } }
