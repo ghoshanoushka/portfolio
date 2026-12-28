@@ -84,7 +84,9 @@
     /* Back, the TL;DR / Full story switch and Ask Tino rest lightly on the paper (their deep shadows were made for the dark
        backdrop), on a warm white (the app paints them its old, cooler paper) */
     ${BTN} { box-shadow: 0 6px 20px rgba(18, 18, 18, .05), 0 1px 4px rgba(18, 18, 18, .03) !important; }
-    [data-modal-scroll] button[title^="Back"], ${SWITCH} { background: rgba(255, 255, 255, .55) !important; }
+    /* (frosted: the case study scrolls under them on narrower windows, and through a plain .55 white its words
+       showed through Back's own) */
+    [data-modal-scroll] button[title^="Back"], ${SWITCH} { background: rgba(255, 253, 249, .82) !important; -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
   }
   /* One quiet hover for the reader's buttons, at every width: only the fill changes, eased. Nothing grows, slides or
      tilts (Back's chevron used to slide away from its word, and Back and Ask Tino grew, Tino's without easing, so it

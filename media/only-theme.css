@@ -2,7 +2,7 @@
    no tinted or grey fills (the paper shows through), hairline borders, 4px corners, General Sans with Redaction headings, its ink colours,
    and its blue as the accent instead of her purple. The screens, recordings and recreated product UI inside keep
    their own look: only the frames, cards, labels and tabs around them change. */
-@import url("https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap");
+@import url("/fonts/css/general-sans-58b3cc.css");
 @font-face { font-family: "Redaction 10"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/redaction-10-400-normal.woff2) format("woff2"); }
 
 html.only-clear {
@@ -68,6 +68,15 @@ html.only-clear .qa-col { background: transparent !important; border-radius: 4px
 html.only-clear .only-target.tldr-impact { border: 0 !important; padding-top: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; border-radius: 0 !important; }
 html.only-clear .tldr-impact-line { font-family: var(--font-sans) !important; font-weight: 600; letter-spacing: -0.02em; color: #121212; }
 html.only-clear .session-mark { border-color: var(--primary) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent) !important; }
+/* (the case study's cards, matrix boxes and Trade-off tiles at the 4px every other card here has: her pages draw them at
+   12-14px, so the research board's personas and competitors had rounder corners than the interviews beside them) */
+html.only-clear :is(.pc, .cc, .mx, .tradeoff) { border-radius: 4px !important; }
+/* (a Trade-off after a tabbed figure weighs all its tabs: space above, so it doesn't read as the last tab's caption) */
+html.only-clear .mx-panel + .tradeoff { margin-top: 32px !important; }
+/* (the Problem / Solution brief at its desktop sizes on phones too: her page's phone rule sets it at 2rem, made for when
+   a part was shrunk to half on a phone, and now that phone parts are laid out at full size it came out at 32px) */
+html.only-clear .brief .brief-label { font-size: 12px !important; }
+html.only-clear .brief p:last-child { font-size: 17px !important; }
 html.only-clear .cx-tabs { background: transparent !important; box-shadow: inset 0 0 0 1px var(--border); border-radius: 999px !important; }
 html.only-clear .cx-tabs button { border-radius: 999px !important; font-family: var(--font-sans); color: #666; }
 html.only-clear .cx-tabs button[aria-selected="true"] { background: #121212 !important; color: #fff !important; box-shadow: none !important; }

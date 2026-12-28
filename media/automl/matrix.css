@@ -43,8 +43,40 @@
 .mx-tri.mx-b { background: rgb(var(--b) / var(--t)); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 
 .mx-tip { position: absolute; z-index: 3; display: grid; gap: 3px; padding: 9px 12px; border-radius: 8px; background: var(--mx-ink); color: #fff; font-size: 13px; white-space: nowrap;
-  pointer-events: none; opacity: 0; transform: translate(-50%, calc(-100% - 4px)); transition: opacity .15s ease; }
-.mx-tip.on { opacity: 1; transform: translate(-50%, calc(-100% - 8px)); transition: opacity .15s ease, transform .2s cubic-bezier(.2, 0, 0, 1); }
+  pointer-events: none; opacity: 0; transform: translate(var(--x, -50%), calc(-100% - 4px)); transition: opacity .15s ease; }
+.mx-tip.on { opacity: 1; transform: translate(var(--x, -50%), calc(-100% - 8px)); transition: opacity .15s ease, transform .2s cubic-bezier(.2, 0, 0, 1); }
+.mx-tip.below { transform: translate(var(--x, -50%), 4px); }
+.mx-tip.on.below { transform: translate(var(--x, -50%), 8px); }
+.mx-col.on, .mx-row.on { color: var(--mx-ink); font-weight: 600; }
 .mx-tip .mx-ink-a { color: #FF9CC2; }
 .mx-tip .mx-ink-b { color: #C3E77A; }
 @media (prefers-reduced-motion: reduce) { .mx-tip, .mx-tip.on, .mx-cell { transition: none; } }
+
+/* Phones (a case study frame narrower than 520px): the matrix lays out at the frame's width with smaller type and tighter
+   spacing, instead of being shrunk whole to 7px labels. Every cell keeps both numbers apart down to a 240px frame. */
+@media (max-width: 519px) {
+  .panel.mx-panel { padding: 10px 10px 14px; }
+  .mx { padding: 14px 8px 16px; font-size: 13px; }
+  .mx-pick { gap: 8px; }
+  .mx-sel { gap: 6px; padding: 6px 7px 6px 9px; white-space: nowrap; }
+  .mx-sel svg { width: 14px; height: 14px; }
+  .mx-legend { font-size: 12.5px; }
+  .mx-wrap { grid-template-columns: 18px 1fr; margin-top: 14px; }
+  .mx-axis-x, .mx-axis-y { font-size: 12.5px; }
+  .mx-axis-x { padding-left: 38px; }
+  .mx-grid { grid-template-columns: 38px repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .mx-col, .mx-row { font-size: 11.5px; }
+  .mx-col { overflow-wrap: normal; }
+  .mx-row { padding-right: 6px; }
+  .mx-cell { aspect-ratio: .9; border-radius: 4px; font-size: 12px; }
+  .mx-tl { left: 4px; top: 3px; }
+  .mx-br { right: 4px; bottom: 3px; }
+  .mx-mid { font-size: 13px; }
+  .mx-tip { padding: 7px 10px; font-size: 12px; }
+}
+/* (320px phones: taller cells, so the two numbers still don't meet, and the pickers fit) */
+@media (max-width: 300px) {
+  .mx-cell { aspect-ratio: .72; }
+  .mx-pick { gap: 5px; }
+  .mx-sel { gap: 4px; padding: 5px 5px 5px 7px; font-size: 12px; }
+}

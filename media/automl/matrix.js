@@ -24,6 +24,7 @@
       (w ? `. ${w.name} did better by ${Math.abs(a - b)} points.` : ". A tie.");
     const el = document.createElement("div");
     el.className = "mx-cell";
+    el.dataset.r = r; el.dataset.c = c;
     el.setAttribute("role", "gridcell");
     el.setAttribute("aria-label", label);
     if (view === "stacked") {
@@ -79,13 +80,22 @@
       const tip = Object.assign(document.createElement("div"), { className: "mx-tip", role: "status" });
       root.querySelector(".mx-wrap").append(tip);
       const show = (el) => {
-        if (!el?.dataset.tip) return (tip.className = "mx-tip");
+        // (the hovered cell's row and column names light up, so you always see which pair it is)
+        root.querySelectorAll(".mx-col.on, .mx-row.on").forEach((x) => x.classList.remove("on"));
+        if (!el?.dataset.tip) return tip.classList.remove("on");
+        root.querySelectorAll(".mx-col")[+el.dataset.c]?.classList.add("on");
+        root.querySelectorAll(".mx-row")[+el.dataset.r]?.classList.add("on");
         tip.innerHTML = el.dataset.tip;
         // (in the wrap's own px: the matrix may be drawn scaled, in a hero or a scaled-down frame)
         const wrap = root.querySelector(".mx-wrap"), w = wrap.getBoundingClientRect(), b = el.getBoundingClientRect(), k = w.width / wrap.offsetWidth || 1;
-        tip.style.left = (b.left - w.left + b.width / 2) / k + "px";
-        tip.style.top = (b.top - w.top) / k + "px";
-        tip.className = "mx-tip on";
+        // (centred on the cell, but from its edge in the first and last columns, so it never covers the row names)
+        const c = +el.dataset.c, edge = c === 0 ? b.left : c === CLASSES.length - 1 ? b.right : b.left + b.width / 2;
+        tip.style.left = (edge - w.left) / k + "px";
+        tip.style.setProperty("--x", c === 0 ? "0%" : c === CLASSES.length - 1 ? "-100%" : "-50%");
+        // (above the cell, but below it on the top row, where above would cover the column names)
+        const below = el.dataset.r === "0";
+        tip.style.top = ((below ? b.bottom : b.top) - w.top) / k + "px";
+        tip.className = "mx-tip on" + (below ? " below" : "");
       };
       grid.addEventListener("pointerover", (e) => show(e.target.closest(".mx-cell")));
       grid.addEventListener("pointerleave", () => show(null));

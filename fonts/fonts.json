@@ -1,0 +1,16 @@
+{
+  "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap": "/fonts/css/general-sans-58b3cc.css",
+  "https://cdn.jsdelivr.net/npm/@fontsource/redaction-10@5.0.0/index.css": "/fonts/css/redaction-10-bff383.css",
+  "https://cdn.jsdelivr.net/npm/@fontsource/redaction-10@latest/index.css": "/fonts/css/redaction-10-62a412.css",
+  "https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter+Tight:ital,wght@0,300..900;1,300..900&family=Reenie+Beanie&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap": "/fonts/css/caveat-intertight-reeniebeanie-spacemono-6b9460.css",
+  "https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..900;1,300..900&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Redaction+50:ital,wght@0,400;0,700;1,400&display=swap": "/fonts/css/intertight-spacemono-redaction50-e00e12.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap": "/fonts/css/inter-79bdda.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Fredoka:wght@600..700&display=swap": "/fonts/css/inter-fredoka-d3bc11.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap": "/fonts/css/inter-adf134.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400&family=Roboto:wght@400;500;600&display=swap": "/fonts/css/inter-robotomono-roboto-4d2133.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto:wght@400;500&display=swap": "/fonts/css/inter-roboto-6619a8.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap": "/fonts/css/inter-823ce7.css",
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap": "/fonts/css/inter-0bbf1f.css",
+  "https://fonts.googleapis.com/css2?family=Redaction+50:ital,wght@0,400;0,700;1,400&display=swap": "/fonts/css/redaction50-6bd2af.css",
+  "https://cdn.jsdelivr.net/fontsource/fonts/redaction-10@latest/": "/fonts/files/redaction-10/"
+}

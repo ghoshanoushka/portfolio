@@ -219,8 +219,42 @@
     const h = e.data && e.data.onlyHeight;
     if (!h) return;
     const f = [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === e.source);
-    if (f) Object.assign(f.style, { aspectRatio: "auto", maxHeight: "none", height: h + "px" });
+    if (f) { f.dataset.live = f.getAttribute("src"); Object.assign(f.style, { aspectRatio: "auto", maxHeight: "none", height: h + "px" }); }
   });
+
+  // Phones: under 520px a part takes her page's phone layout (only.js), so it's taller than w/ar says, by an amount that
+  // depends on its width, and the page grew under you as each part loaded. Each part's height at every width from 240px
+  // (media/picks/phone.json, from content/tools/fit-picks.mjs) sizes its frame from the start, until the part itself
+  // says. Its type scales with the width, so the heights don't reduce to a rule: 28 KB, fetched only on narrow screens.
+  let PHONE = {};
+  const pickName = (src) => decodeURIComponent(src).replace(/^.*\/projects\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+  // (the reader reuses a frame for the other layout by changing its address, so "it has said" is for one address)
+  const fit = (f) => {
+    const src = f.dataset.parked || f.getAttribute("src") || "";
+    if (f.dataset.live === src) return;
+    const steps = PHONE[pickName(src)], w = Math.round(f.getBoundingClientRect().width);
+    if (!steps || !w) return;
+    let h = null;
+    for (const [from, at] of steps) if (w >= from) h = at;
+    if (w < 520 && h) { f.dataset.ph = 1; Object.assign(f.style, { aspectRatio: "auto", maxHeight: "none", height: h + "px" }); }
+    // (turned to landscape before it loaded: back to w/ar, which is right from 520px up)
+    else if (f.dataset.ph) {
+      delete f.dataset.ph;
+      const ar = +(src.match(/[?&]ar=([\d.]+)/) || [])[1] || 1.6, cap = +(src.match(/[?&]w=(\d+)/) || [])[1];
+      Object.assign(f.style, { height: "auto", aspectRatio: String(ar), maxHeight: cap ? Math.round(cap / ar) + "px" : "none" });
+    }
+  };
+  const sized = new ResizeObserver((es) => es.forEach((e) => fit(e.target)));
+  const narrow = matchMedia("(max-width: 1023px)");
+  const load = () => {
+    if (!narrow.matches || load.done) return; load.done = true;
+    fetch("/media/picks/phone.json?v=1").then((r) => r.json()).then((t) => { PHONE = t; document.querySelectorAll("iframe[data-ro]").forEach(fit); }).catch(() => {});
+  };
+  narrow.addEventListener("change", load); load();
+  const watch = () => document.querySelectorAll('iframe[src*="pick="]:not([data-ro]), iframe[data-parked*="pick="]:not([data-ro])').forEach((f) => { f.dataset.ro = 1; sized.observe(f); });
+  new MutationObserver((ms) => { watch(); ms.forEach((m) => m.type === "attributes" && m.target.dataset.ro && fit(m.target)); })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+  watch();
 })();
 
 // The playground canvas repeats every card around its endless board, so only the moving phones in view play
@@ -357,7 +391,9 @@
       try { if (f.contentDocument?.readyState === "complete" && /pick=/.test(f.contentWindow.location.href)) return; } catch (e) {}
       const url = `/media/picks/${n}.webp?v=1`;
       const im = new Image(); im.fetchPriority = "high"; im.src = url;
-      f.style.setProperty("background", `url("${url}") 0 0 / 100% 100% no-repeat`, "important");
+      // (at its own proportions, from the left: the live part is drawn w= px wide from the frame's left edge whatever
+      // the frame's width, so a picture stretched to a narrower frame than it was taken in jumped when it went)
+      f.style.setProperty("background", `url("${url}") 0 0 / auto 100% no-repeat`, "important");
       // (the live part says when it's ready to fade in, content/only.js: the picture goes then, so the two never
       // show at once; the load is only a late fallback)
       const done = () => { if ((f.getAttribute("src") || "") === src) setTimeout(() => f.style.removeProperty("background"), 3000); };
@@ -609,7 +645,7 @@ new MutationObserver(() => {
 // to her pages open them here.
 (() => {
   const WORKER = "https://valentino.anoushka.workers.dev";
-  const WORK = ["mensio", "deploy-design-system", "denials", "automl"];
+  const WORK = ["mensio", "deploy-design-system", "denials"];   // (AutoML is off the site for now: data.py HIDDEN)
   const PLAY = ["ctrlz", "bumpy", "coverflow", "somnia", "candle", "portfolio", "tower", "floe"];
   const history = [];
   const link = (href) => {
