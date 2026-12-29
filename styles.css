@@ -1321,7 +1321,7 @@ footer .links a:hover { color: var(--primary-ink); }
 .cb-ibtn.cb-link:hover, .cb-ibtn.cb-link.is-hover { background: transparent; }
 .cb-ibtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Vertical sun/moon switch outside the top right of each frame that has light and dark */
+/* Vertical sun/moon switch outside the top right of each frame that has light and dark (in a row above it on narrow screens) */
 .panel:has(> .mode-switch) { position: relative; }
 .mode-switch {
   position: absolute; top: 8px; left: calc(100% + 10px); width: 32px; height: 60px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
@@ -1346,9 +1346,17 @@ footer .links a:hover { color: var(--primary-ink); }
 .mode-switch[aria-checked="true"] .ms-thumb .ms-sun { opacity: 0; transform: rotate(90deg); }
 .mode-switch[aria-checked="true"] .ms-thumb .ms-moon { opacity: 1; transform: none; }
 .mode-switch:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 0 0 2px #B4CCFF; }
-/* Without room beside the frame, the switch tucks into its top right corner */
+/* Without room beside the frame, the switch lies on its side in a row above the frame, on the right
+   (beside the frame's label when it has one), so it never covers the board */
 @media (max-width: 1000px) {
-  .mode-switch { left: auto; right: 8px; top: 8px; z-index: 2; }
+  .panel:has(> .mode-switch) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  .panel:has(> .mode-switch) > * { grid-column: 1 / -1; }
+  .panel:has(> .mode-switch) > .panel-label { grid-column: 1; grid-row: 1; }
+  .mode-switch { position: relative; grid-column: 2; grid-row: 1; justify-self: end; left: auto; top: auto; width: 60px; height: 32px; }
+  .ms-track { top: 9px; }
+  .ms-track.ms-sun { top: 9px; left: 9px; }
+  .ms-track.ms-moon { bottom: auto; left: auto; right: 9px; }
+  .mode-switch[aria-checked="true"] .ms-thumb { transform: translateX(28px); }
 }
 @media (prefers-reduced-motion: reduce) { .mode-switch, .mode-switch * { transition: none; } }
 
@@ -1485,6 +1493,26 @@ footer .links a:hover { color: var(--primary-ink); }
 .expand-close svg { width: 16px; height: 16px; }
 .expand-close:focus-visible { outline: 2px solid #206CFD; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .expand-dialog[open] { animation: none; } .expand-btn { transition: none; } }
+/* (the analyst's recording's Expand is on its figure, over the recording's top-right corner) */
+figure:has(> .figure-media.session) { position: relative; }
+/* Phones: a board opened with Expand fills the screen and zooms (initExpandZoom). The board can be wider and taller
+   than the screen; auto margins centre it while it's smaller and let it scroll from its edge once it's bigger. */
+.expand-dialog.is-zoom {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: #0D111B;
+  touch-action: pan-x pan-y; animation: none;
+}
+.expand-dialog.is-zoom .expand-slot { display: flex; width: max-content; min-width: 100%; min-height: 100%; }
+.expand-dialog.is-zoom .expand-slot > * { margin: auto; flex: none; }
+.expand-dialog.is-zoom .expand-close { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; float: none; margin: 0; }
+.expand-zoom { display: none; }
+.expand-dialog.is-zoom .expand-zoom {
+  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; padding: 4px;
+  border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(13, 17, 27, 0.1), 0 2px 6px rgba(13, 17, 27, 0.12);
+}
+.expand-zoom button { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #0D111B; cursor: pointer; }
+.expand-zoom button:disabled { color: #94A3B8; cursor: default; }
+.expand-zoom button:focus-visible { outline: 2px solid #206CFD; outline-offset: -2px; }
+.expand-zoom svg { width: 20px; height: 20px; }
 
 /* Looping .html media: drawn at 1456px wide and scaled to fit (scale set in site.js) */
 .thumb iframe.scaled-frame, .project-hero iframe.scaled-frame { position: absolute; left: 0; top: 0; width: 1456px; max-width: none; transform-origin: 0 0; }
@@ -1762,6 +1790,30 @@ footer .links a:hover { color: var(--primary-ink); }
 .rq-detail { min-height: 2.6em; font-size: 14px; color: var(--ink-55); border-top: 1px solid var(--border); padding-top: 12px; }
 .rq-detail b { font-weight: 500; color: var(--ink-100); margin-right: 6px; }
 @media (prefers-reduced-motion: reduce) { .rq-route.draw, .rq-stop { transition: none; } }
+.rq-who, .rq-d { display: none; }
+/* Phones: the swimlane turns into a list of steps, top to bottom. Each step names who does it, and what happened is
+   written out under it, so nothing needs a tap. Before/After stay side by side; long labels wrap inside their half. */
+@media (max-width: 640px) {
+  .rq .seg { display: flex; width: 100%; }
+  .rq .seg button { flex: 1 1 0; white-space: normal; line-height: 1.25; text-align: center; font-size: 13px; padding: 6px 8px; border-radius: 14px; }
+  .rq .seg { border-radius: 17px; }
+  .rq-scroll { overflow: visible; margin: 0; padding: 0; }
+  .rq-map { min-width: 0; height: auto; }
+  .rq-svg, .rq-lane, .rq-loop-label, .rq-idle, .rq-detail { display: none; }
+  .rq-stops { display: flex; flex-direction: column; }
+  .rq .rq-stop, .rq .rq-stop.up {
+    position: relative; left: auto !important; top: auto !important; width: auto !important; translate: none;
+    display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: start;
+    text-align: left; padding-bottom: 20px; cursor: default;
+  }
+  /* (the line from each step down to the next) */
+  .rq-stop:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 28px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--primary); }
+  .rq-stop b { width: 26px; height: 26px; font-size: 12px; grid-row: 1 / 3; }
+  .rq .rq-stop:hover b { background: #fff; color: var(--primary-ink); transform: none; }
+  .rq-stop > span:first-of-type { font-size: 15px; font-weight: 500; color: var(--ink-100); padding: 3px 0 0; translate: none; }
+  .rq-stop .rq-who { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-55); padding-top: 5px; white-space: nowrap; }
+  .rq-stop .rq-d { display: block; grid-column: 2 / -1; padding: 0; translate: none; font-size: 14px; line-height: 1.45; color: var(--ink-55); }
+}
 
 /* Customer groups on one spectrum, from most guidance to least. The first group is the
    one Guided Setup was built for, so it carries the accent and the callout points at it. */
@@ -2629,7 +2681,7 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
 /* Phones: Deploy component boards. Scaled to the screen they shrink to ~6px type, so the simple boards switch to
    a readable size in one column, and the every-variant table keeps its layout at a readable size and scrolls sideways. */
 @media (max-width: 640px) {
-  .cb .fb-board:not([data-bv]) { font-size: 12px; grid-template-columns: minmax(0, 1fr); }
+  .cb .fb-board:not([data-bv]) { font-size: 16px; grid-template-columns: minmax(0, 1fr); }
   .cb .fb-board:not([data-bv]) .cb-row { flex-wrap: wrap; }
   .cb .fb-board:not([data-bv]) :is(.cc-crumbs, .cc-nav-row) { flex-wrap: wrap; row-gap: 0.25em; }
   .cb .fb-board:not([data-bv]) .cc-nav-btn { white-space: nowrap; }
@@ -2637,18 +2689,11 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
   .cb .fb-board:not([data-bv]) .cc-dialog { max-width: calc(100% - 2em); }
   .cb .fb-board:not([data-bv]) .cc-range { flex-direction: column; }
   .panel-card.fb.cb:has([data-bv]) { overflow-x: auto; }
-  .cb .fb-board[data-bv] { font-size: 11px; width: 42.5em; justify-self: start; }
+  .cb .fb-board[data-bv] { font-size: 16px; width: 42.5em; justify-self: start; }
 }
 @media (max-width: 640px) {
   .explore-panel .panel-card.fb { aspect-ratio: auto; }
   .explore-panel .fb-board { font-size: 10px; }
-}
-/* Phones: the other scaled boards (Hive audit, tokens, spacing, effects, Deploy's type ramp) keep their layout at
-   a readable 10px and scroll sideways, instead of shrinking to ~6px type */
-@media (max-width: 640px) {
-  .panel-card.hs, .panel-card.sc, .panel-card.fb:not(.cb, .pl, .ty) { overflow-x: auto; }
-  .hs-board { font-size: 10px; width: 45em; justify-self: start; }
-  .sc-board, .panel-card.fb:not(.cb, .pl, .ty) > .fb-board { font-size: 10px; width: 42.5em; justify-self: start; }
 }
 /* Two columns of Fun tiles: all one size, so the tall ones don't run down the page */
 @media (min-width: 641px) and (max-width: 900px) { .fun-page .fun-tall { grid-row: auto; } }
@@ -2667,16 +2712,16 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
   .project-measure > .tldr-toggle .tldr-say { display: none; }
   .next-project { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
-/* Phones: the boards that scroll sideways start at their left edge in every browser (Safari ignores justify-self in a
+/* Phones: the board that scrolls sideways (button variants) starts at its left edge in every browser (Safari ignores justify-self in a
    block box, so the card is a grid aligned to the start) */
 @media (max-width: 640px) {
-  .panel-card.fb.cb:has([data-bv]), .panel-card.hs, .panel-card.sc, .panel-card.fb:not(.cb, .pl, .ty) { display: grid; place-items: start; place-content: start; }
+  .panel-card.fb.cb:has([data-bv]) { display: grid; place-items: start; place-content: start; }
 }
-/* The card outline is an overlay inside the card, so in a card that scrolls sideways it slid along with the board and
-   showed as a line across it. Those cards get a real border instead, which stays put. */
+/* The card outline is an overlay inside the card, so in the card that scrolls sideways it slid along with the board and
+   showed as a line across it. That card gets a real border instead, which stays put. */
 @media (max-width: 640px) {
-  :is(.panel-card.fb.cb:has([data-bv]), .panel-card.hs, .panel-card.sc, .panel-card.fb:not(.cb, .pl, .ty))::after { content: none; }
-  .panel-card.fb.cb:has([data-bv]), .panel-card.hs, .panel-card.sc, .panel-card.fb:not(.cb, .pl, .ty) { border: 1px solid var(--border-default); }
+  .panel-card.fb.cb:has([data-bv])::after { content: none; }
+  .panel-card.fb.cb:has([data-bv]) { border: 1px solid var(--border-default); }
 }
 
 /* AutoML research board: a tabbed panel card per research method */
@@ -2799,3 +2844,104 @@ html[data-from-card="curtain"]::after { border-radius: 0 0 28px 28px; animation:
    recreations are its real design system, set in Inter, so they keep it. */
 .case-study .project-content-text > :is(h2, h3), .tldr-impact-line { font-family: var(--font-brand); font-weight: 400; letter-spacing: -0.01em; }
 body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; font-family: var(--font-sans); }
+
+/* Hints that say hover or click have a touch-screen wording beside them: touch screens and phone widths show it
+   (phone widths too, so the phone layout always has the same wording, and the same height, as on a phone) */
+.on-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .on-mouse { display: none; } .on-touch { display: inline; } }
+
+/* Phones: the drawn boards (Hive audit, explored colours, type scales, palette, tokens, spacing, effects, Figma's
+   variables) stack their cards in one column at the product's own size (1em = 16px), instead of shrinking whole to
+   ~3-6px type. Their labels, hex codes and notes don't go below 12px. Only the two tables that can't stack, every
+   button variant and the type ramp, keep their layout and scroll sideways. Type specimens keep their real sizes. */
+@media (max-width: 640px) {
+  .hs-board, .sc-board, .fb-board, .vp-board, .explore-panel .fb-board { font-size: 16px; }
+  .cb .fb-board :is(.cb-hint, .cb-tag, .bv-col) { font-size: 12px; }
+
+  /* Hive audit */
+  .hs-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "type" "color" "buttons" "forms" "status"; }
+  .hs-board :is(.hs-label, .hs-sub, .hs-meta, .hs-error-text, .hs-scale small, .hs-swatches code, .hs-swatches small) { font-size: 12px; }
+  .hs-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Explored colours: the board was drawn at 400px, so it grows to a readable size and its two cards stack */
+  .cx-board { font-size: 24px; }
+  .cx-board :is(.cx-swatch span, .cx-swatch code, .cx-input, .cx-btn, .cx-bar span, .cx-check-head, .cx-check, .cx-title .cx-badge) { font-size: 12px; }
+  .cx-ui { grid-template-columns: minmax(0, 1fr); }
+  .cx-swatches { grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr)); }
+  .cx-swatch { height: 3.4em; }
+
+  /* Type scales: product scale, then marketing scale, then the two model cards */
+  .tx-board { font-size: 16px; grid-template-columns: minmax(0, 1fr); }
+  .tx-board :is(.tx-face-meta, .tx-face-was, .tx-head, .tx-specimens code, .tx-specimens small, .tx-lab-p, .tx-desc-p, .tx-desc-m, .tx-lab-m) { font-size: 12px; }
+  .tx-use { font-size: 16px; }
+  /* (the "Aa" glyphs show each step of the scale at its real size) */
+  .tx-p .tx-aa, .tx-m .tx-aa { zoom: 1; }
+  .tx-aa-box { width: 4.6em; }
+
+  /* Palette: each ramp under its name, its steps wrapping into rows */
+  .pl-row { grid-template-columns: minmax(0, 1fr); gap: 0.4em; }
+  .pl-row .fb-label { padding-top: 0; }
+  .pl-ramp { grid-template-columns: repeat(auto-fill, minmax(4.4em, 1fr)) !important; row-gap: 0.5em; }
+  .pl-cell span, .pl-cell code { font-size: 12px; }
+  .pl-cell span { height: 3em; }
+
+  /* Semantic colours */
+  .sc-main { grid-template-columns: minmax(0, 1fr); }
+  .sc-board :is(.sc-pill, .sc-desc, .sc-kicker) { font-size: 12px; }
+
+  /* Type ramp: each row stacks, the token and its size on one line and the sample at its real size below */
+  .ty .fb-board { width: 100%; justify-self: stretch; }
+  .ty-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding: 10px 0; }
+  .ty-row .ty-sample { grid-column: 1 / -1; grid-row: 2; }
+  .ty-row :is(code, small), .ty .fb-note { font-size: 12px; }
+  .ty-sample { zoom: 1; overflow: visible; }
+
+  /* Spacing, radius and scale; effects */
+  .fb-board:has(.sp-col) { grid-template-columns: minmax(0, 1fr); }
+  .fb-board :is(.fb-label, .fb-note, .sp-row code, .sp-row small, .ss-row code, .ss-row small, .rd-item small, .fx-item code) { font-size: 12px; }
+  .sp-row { height: auto; min-height: 1.5em; grid-template-columns: 6em minmax(0, 1fr) 2em; }
+  /* (bar widths are in em: a smaller em keeps every bar in proportion and inside the card) */
+  .sp-row i { font-size: 10px; }
+  .ss-row { height: auto; min-height: 1.6em; }
+  .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Figma's variables: the overview, then the collections as a row of tabs, then the table */
+  .vp-board { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); height: 40em; }
+  .vp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vp-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #E6E6E6; padding: 0.5em; }
+  .vp-side .vp-h { display: none; }
+  .vp-cols, .vp-groups { flex-direction: row; }
+  .vp-item { width: auto; white-space: nowrap; }
+  .vp-board :is(.vp-stat span, .vp-stat small, .vp-play, .vp-h, .vp-item, .vp-title, .vp-search, .vp-head, .vp-name b, .vp-name small, .vp-chip, .vp-empty) { font-size: 12px; }
+  .vp-detail { left: 0.75em; width: auto; }
+  .vp-row { min-width: 32em; }
+  .vp-chip { overflow: visible; }
+
+  /* Mensio: the customer emails and the analyst's session caption */
+  .figure-media.mail-board { aspect-ratio: auto !important; padding: 16px; }
+  .mail { font-size: 14px; }
+  .mail .mail-chip { font-size: 12px; }
+  .session-cap { font-size: 12px; }
+
+  /* Expand opens a large view, which on a phone is no bigger than the board already is: the boards and emails go without */
+  :is(.panel-card.hs, .panel-card.sc, .panel-card.fb, .panel-card.cx, .panel-card.tx, .panel-card.vp, .mail-board) > .expand-btn,
+  .foundation-row .expand-btn { display: none; }
+  /* (the flow variations keep theirs, on its own row above the tabs) */
+  .panel.explore-panel.mess.expandable { padding-top: 46px; }
+  .panel.explore-panel.mess.expandable > .expand-btn { top: 8px; }
+  /* (the analyst's recording keeps its Expand, which opens full screen to zoom in: on a row above the recording) */
+  figure:has(> .figure-media.session) { padding-top: 40px; }
+  figure:has(> .figure-media.session) > .expand-btn { top: 0; right: 0; }
+
+  /* The analyst notes' board is the same height in both views on a phone: no height animation, so its height is
+     settled the moment its width changes (and the phone heights measured for its frame are the real ones) */
+  .af-board.ready { transition: none; }
+
+  /* Case study labels set at 11px on a computer: 12px on phones */
+  .qa-col h4, .qa-tag, .spot-why b { font-size: 12px; }
+  .hot { width: 24px; height: 24px; font-size: 12px; line-height: 24px; }
+
+  /* A picked date range wraps instead of running out of its card */
+  .cc-date-field { min-width: 0; max-width: 100%; height: auto; min-height: 2.286em; white-space: normal; text-align: left; }
+  .cc-date, .cc-date-field .cc-val { min-width: 0; max-width: 100%; white-space: normal; }
+}

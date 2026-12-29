@@ -612,8 +612,9 @@
 // Ask Tino buttons step aside, and come back when it shrinks into the page
 (() => {
   const css = document.createElement("style");
-  // (the case study's section list steps aside too, so nothing sits on top of the prototype)
-  css.textContent = ".cz-aside{opacity:0!important;pointer-events:none!important;transition:opacity .2s}html.cz-out :is(.an-nav,div[class*='max-w-[1040px]'][class*='justify-between'],button[aria-label*='Tino' i],button[title*='Tino' i]){opacity:0!important;pointer-events:none!important}";
+  // (the case study's section list steps aside too, so nothing sits on top of the prototype, and so does the TL;DR /
+  // Full story bar: on a phone it's faded out while you scroll but still on top, and took taps meant for the Close below)
+  css.textContent = ".cz-aside{opacity:0!important;pointer-events:none!important;transition:opacity .2s}html.cz-out :is(.an-nav,div[class*='max-w-[1040px]'][class*='justify-between'],button[aria-label*='Tino' i],button[title*='Tino' i]){opacity:0!important;pointer-events:none!important}html.cz-out div.fixed.top-0.pointer-events-none:has(button[aria-label='Full story']){visibility:hidden!important}";
   document.head.append(css);
   const floating = () => [...document.querySelectorAll("button.pointer-events-auto.rounded-full")]
     .filter((b) => /^(Back|Ask Tino)$/.test(b.textContent.trim()));

@@ -1155,7 +1155,7 @@ function initButtonMatrix() {
   });
 }
 
-// Vertical sun/moon switch outside the top right of each component board, the semantic colors board and the color palette. Dark uses the Dark mode of the Color Tokens library.
+// Sun/moon switch beside each component board (above it on narrow screens), the semantic colors board and the color palette. Dark uses the Dark mode of the Color Tokens library.
 function initModeToggle() {
   const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
   const MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
@@ -1355,6 +1355,7 @@ function initExpand() {
   dialog.innerHTML = `<button type="button" class="expand-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.x}</svg></button><div class="expand-slot"></div>`;
   document.body.append(dialog);
   const slot = dialog.querySelector(".expand-slot");
+  const zoom = initExpandZoom(dialog);
   let placeholder = null;
   let opener = null;
   // Put the open board back where it came from, or drop the image copy. Safe to call twice.
@@ -1372,8 +1373,9 @@ function initExpand() {
     btn.setAttribute("aria-label", `Expand ${name}`);
     btn.innerHTML = `${EXPAND}Expand`;
     el.classList.add("expandable");
-    // (Guided Setup's tabs sit top right, so its button sits in the screen's own bottom-right corner)
-    (el.matches(".gs-panel") && el.querySelector(".gs-flow") || el).append(btn);
+    // (Guided Setup's tabs sit top right, so its button sits in the screen's own bottom-right corner; the analyst's
+    // recording's sits on its figure, so on phones it can have a row above the recording instead of covering it)
+    (el.matches(".gs-panel") && el.querySelector(".gs-flow") || el.matches(".session") && el.closest("figure") || el).append(btn);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (dialog.open) dialog.close();
@@ -1393,6 +1395,8 @@ function initExpand() {
     dialog.style.width = `${Math.min(1280, innerWidth - 48, (innerHeight - 64) * ratio)}px`;
     card.replaceWith(placeholder);
     slot.append(card);
+    // (on a phone that's no bigger than the page, so the board opens full screen and zooms instead)
+    if (PHONE.matches) zoom.start(card);
   }));
   // Before/after pivots open side by side, uncropped, with the panel's tabs to switch pivots in the dialog too.
   document.querySelectorAll(".mess").forEach((panel) => addButton(panel, () => {
@@ -1459,12 +1463,61 @@ function initExpand() {
   dialog.addEventListener("close", () => {
     // The close event is async; skip it if another asset has opened since.
     if (dialog.open) return;
+    zoom.stop();
     restore();
     opener?.focus();
   });
   dialog.querySelector(".expand-close").addEventListener("click", () => dialog.close());
   // Clicking the backdrop closes it.
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+}
+
+// Phones: a board opened with Expand fills the screen at the screen's width, and zooms in up to 4x. Pinch it, double-tap
+// it, or use the + and − buttons; drag to look around. The board is laid out at the zoomed width (not scaled up as a
+// picture), so its text stays sharp.
+const PHONE = matchMedia("(max-width: 640px)");
+function initExpandZoom(dialog) {
+  const svg = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const bar = document.createElement("div");
+  bar.className = "expand-zoom";
+  bar.innerHTML = `<button type="button" data-z="-1" aria-label="Zoom out">${svg('<path d="M5 12h14"/>')}</button><button type="button" data-z="1" aria-label="Zoom in">${svg('<path d="M5 12h14"/><path d="M12 5v14"/>')}</button>`;
+  dialog.append(bar);
+  let card = null, z = 1, pinch = null, lastTap = 0;
+  const fit = () => dialog.clientWidth;
+  const resized = new ResizeObserver(() => card && dialog.clientWidth && set(z));
+  // Zoom to `next`, keeping the point under (mx, my) on screen where it is
+  const set = (next, mx = dialog.clientWidth / 2, my = dialog.clientHeight / 2) => {
+    next = Math.min(4, Math.max(1, next));
+    const fx = (dialog.scrollLeft + mx) / z, fy = (dialog.scrollTop + my) / z;
+    z = next;
+    card.style.width = `${fit() * z}px`;
+    dialog.scrollLeft = fx * z - mx;
+    dialog.scrollTop = fy * z - my;
+    bar.querySelector('[data-z="-1"]').disabled = z <= 1;
+    bar.querySelector('[data-z="1"]').disabled = z >= 4;
+  };
+  bar.addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (b) set(z * (b.dataset.z > 0 ? 2 : 0.5)); });
+  const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  dialog.addEventListener("touchstart", (e) => {
+    if (!card) return;
+    if (e.touches.length === 2) pinch = { d: gap(e.touches), z, mx: (e.touches[0].clientX + e.touches[1].clientX) / 2, my: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+    else if (e.touches.length === 1 && !e.target.closest("button")) {
+      // double-tap: zoom in 2x there, or back out to the whole board
+      const now = e.timeStamp;
+      if (now - lastTap < 300) { e.preventDefault(); set(z > 1 ? 1 : 2, e.touches[0].clientX, e.touches[0].clientY); lastTap = 0; } else lastTap = now;
+    }
+  }, { passive: false });
+  dialog.addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    set(pinch.z * gap(e.touches) / pinch.d, pinch.mx, pinch.my);
+  }, { passive: false });
+  dialog.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; });
+  return {
+    // (sized once the dialog is open and full screen: in a case study frame, the frame grows to the window first)
+    start(el) { card = el; z = 1; dialog.classList.add("is-zoom"); dialog.style.width = ""; resized.observe(dialog); },
+    stop() { resized.disconnect(); if (card) card.style.width = ""; card = null; pinch = null; dialog.classList.remove("is-zoom"); },
+  };
 }
 
 // Variables panel: an overview of every collection, a browsable table, and a tour that plays like a video.
@@ -1818,6 +1871,12 @@ function initRequestFlow() {
     const detail = card.querySelector(".rq-detail");
     const loopLabel = map.querySelector(".rq-loop-label");
     const hint = "Hover or tap a step to see what happened.";
+    // On phones the swimlane becomes a list of steps (styles.css): each step also carries who does it and what
+    // happened, written out under its name
+    card.querySelectorAll(".rq-stop").forEach((b) => {
+      const who = map.querySelector(`.rq-lane[data-lane="${b.dataset.lane}"]`).textContent;
+      b.insertAdjacentHTML("beforeend", `<span class="rq-who">${who}</span><span class="rq-d">${b.dataset.d}</span>`);
+    });
     // Stops spread evenly across the rail in each view
     const gap = (n) => (map.clientWidth - START - 56) / (n - 1);
     const place = (stops) => stops.map((b, i) => ({ b, x: START + i * gap(stops.length), y: LANE_Y[+b.dataset.lane] }));
@@ -1993,7 +2052,8 @@ function initAffinity() {
         notes.filter((n) => +n.dataset.g === g).forEach((n, i) => {
           grouped.push({ n, x: x + (i % 2 ? 4 : -2), y, r: i % 2 ? 1.4 : -1.2, z: i + 1 });
           bottom = y + n.offsetHeight;
-          y += PEEK;
+          // (on phones, one column or two, there's no hover to bring a note forward: each note sits whole below the last)
+          y += cols < 4 ? n.offsetHeight + 10 : PEEK;
         });
         rowH = Math.max(rowH, bottom - rowTop);
       });
@@ -2027,6 +2087,8 @@ function initAffinity() {
     card.querySelectorAll("[data-af]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.af === "raw")));
     layout();
     new ResizeObserver(layout).observe(board);
+    // (once the fonts are in, the notes are their final height: lay out again)
+    document.fonts?.ready.then(layout);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setView("grouped"); return; }
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
@@ -2461,6 +2523,8 @@ initFitToOpen();
 // Fonts render a little wider on some phones, so they stack once they need 80% of the room, not only on overflow.
 function initSegStack() {
   document.querySelectorAll(".seg:not(.tldr-toggle)").forEach((seg) => {
+    // (the request flow's Before/After stays side by side: its labels wrap inside their halves instead)
+    if (seg.closest(".rq")) return;
     const fit = () => {
       seg.classList.remove("stacked");
       seg.style.width = "max-content";

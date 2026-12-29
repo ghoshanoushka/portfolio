@@ -117,11 +117,21 @@ html.only-clear .cz-seek input:focus-visible { outline-color: var(--primary); }
 html.only-clear .cz-time { font-family: var(--font-sans); color: #666; }
 html.only-clear .cz-replay { font-family: var(--font-sans); }
 
-/* the light/dark switch stands beside the frame, its top level with the card's, not tucked into the corner */
-html.only-clear .only-target .panel:has(> .mode-switch) { padding-right: 44px !important; }
-html.only-clear .mode-switch { left: auto !important; right: 0 !important; top: var(--ms-top, 0px) !important; }
+/* the light/dark switch is in a row above the frame, on the right, at every width (as on narrow screens, styles.css):
+   a frame 520px or wider takes the laptop layout, where it would stand beside the frame */
+html.only-clear .panel:has(> .mode-switch) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+html.only-clear .panel:has(> .mode-switch) > * { grid-column: 1 / -1; }
+html.only-clear .panel:has(> .mode-switch) > .panel-label { grid-column: 1; grid-row: 1; }
+html.only-clear .mode-switch { position: relative; grid-column: 2; grid-row: 1; justify-self: end; left: auto; top: auto; width: 60px; height: 32px; }
+html.only-clear .ms-track.ms-sun { top: 9px; left: 9px; }
+html.only-clear .ms-track.ms-moon { top: 9px; bottom: auto; left: auto; right: 9px; }
+html.only-clear .mode-switch[aria-checked="true"] .ms-thumb { transform: translateX(28px); }
 
 /* (headings inside a section, like "Goal: …", in Redaction as the case study's own headings are) */
 html.only-clear .case-study .project-content-text > :is(h2, h3) { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
 /* (Deploy's recreated components are its real design system, set in Inter) */
 html.only-clear body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; font-family: var(--font-sans); }
+/* phones: the flow variations' Expand gets its own row above the tabs (styles.css), here too */
+@media (max-width: 640px) { html.only-clear .only-target .panel.explore-panel.mess.expandable { padding-top: 46px !important; } }
+/* phones: the problem/fix labels at 12px, like the case study's other labels on phones (styles.css) */
+@media (max-width: 640px) { html.only-clear .spot-why b { font-size: 12px; } }
