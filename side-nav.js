@@ -281,7 +281,10 @@
   st.textContent = `.snd{position:absolute;right:0;bottom:calc(100% + 10px);z-index:5;display:flex;align-items:center;gap:6px;padding:4px 0;border:0;
     background:none;color:rgba(18,22,27,.55);font:500 11px/1 var(--font-sans,system-ui);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:color .2s}
     .snd:hover{color:#12161B}.snd svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .snd.on-video{right:12px;bottom:12px;height:32px;padding:0 12px 0 10px;border-radius:999px;background:rgba(18,22,27,.72);color:#fff;font-size:12px;letter-spacing:.01em;text-transform:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}`;
+    .snd.snd-icon{justify-content:center;min-width:32px;min-height:32px;padding:0}.snd.snd-icon svg{width:16px;height:16px;stroke-width:1.5}
+    @media (max-width:640px){.snd.snd-icon{min-width:44px;min-height:44px}}
+    .snd.on-video{right:12px;bottom:12px;height:32px;padding:0 12px 0 10px;border-radius:999px;background:rgba(18,22,27,.72);color:#fff;font-size:12px;letter-spacing:.01em;text-transform:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .snd.on-video.snd-icon{width:32px;padding:0}`;
   document.head.append(st);
   const sync = (v, b) => {
     const show = HAS_SOUND.test(v.currentSrc || v.src);
@@ -303,7 +306,8 @@
     b.addEventListener("click", (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); sync(v, b); });
     ["loadstart", "volumechange"].forEach((ev) => v.addEventListener(ev, () => { if (ev === "loadstart") v.muted = true; sync(v, b); }));
     const e = document.createElement("button"); e.type = "button"; e.className = b.className; e._v = v;
-    e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EXP}</svg>Expand`; e.setAttribute("aria-label", "Play the video full screen");
+    e.classList.add("snd-icon");
+    e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EXP}</svg>`; e.setAttribute("aria-label", "Play the video full screen"); e.title = "Play full screen";
     e.addEventListener("click", (ev) => {
       ev.stopPropagation(); v.controls = true; v.play().catch(() => {});
       const go = v.requestFullscreen || v.webkitRequestFullscreen;

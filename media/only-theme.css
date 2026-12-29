@@ -126,12 +126,12 @@ html.only-clear .mode-switch { position: relative; grid-column: 2; grid-row: 1; 
 html.only-clear .ms-track.ms-sun { top: 9px; left: 9px; }
 html.only-clear .ms-track.ms-moon { top: 9px; bottom: auto; left: auto; right: 9px; }
 html.only-clear .mode-switch[aria-checked="true"] .ms-thumb { transform: translateX(28px); }
+/* (an Expand shares that row, just left of the switch, as on narrow screens) */
+html.only-clear .panel:has(> .mode-switch) > .expand-btn { grid-column: 2; grid-row: 1; margin: 0 72px 0 0; }
 
 /* (headings inside a section, like "Goal: …", in Redaction as the case study's own headings are) */
 html.only-clear .case-study .project-content-text > :is(h2, h3) { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
 /* (Deploy's recreated components are its real design system, set in Inter) */
 html.only-clear body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; font-family: var(--font-sans); }
-/* phones: the flow variations' Expand gets its own row above the tabs (styles.css), here too */
-@media (max-width: 640px) { html.only-clear .only-target .panel.explore-panel.mess.expandable { padding-top: 46px !important; } }
 /* phones: the problem/fix labels at 12px, like the case study's other labels on phones (styles.css) */
 @media (max-width: 640px) { html.only-clear .spot-why b { font-size: 12px; } }

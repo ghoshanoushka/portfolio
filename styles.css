@@ -1445,19 +1445,28 @@ footer .links a:hover { color: var(--primary-ink); }
 }
 
 /* Expand button on assets with small text, and the dialog that shows one large */
-/* (the same pill as a prototype's Expand, .proto-expand: always showing, the Lucide maximize icon and the word) */
+/* (the same round button as a prototype's Expand, .proto-expand: always showing, the Lucide maximize icon alone, named
+   by its aria-label; 32px, and 44px to tap on phones)
+   It's in a row of its own above the asset, on the right, at every width, so it never covers what it opens (site.js
+   puts it just before the asset). In a panel or figure the gap between their children spaces it from the asset. */
 .expand-btn {
-  position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
-  border: 0; border-radius: 999px; background: rgba(28, 26, 24, .72); color: #fff; font: 500 12px var(--font-sans); cursor: pointer;
+  position: relative; z-index: 2; display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin-left: auto; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(28, 26, 24, .72); color: #fff; cursor: pointer;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: .85; transition: opacity .2s;
 }
-.expand-btn svg { width: 12px; height: 12px; }
+.expand-btn svg { width: 16px; height: 16px; }
 .expandable { position: relative; }
 .expand-btn:hover, .expand-btn:focus-visible { opacity: 1; }
 .expand-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .expand-slot .expand-btn { display: none; }
-/* Guided Setup's tabs sit top right, so its expand button goes in the screen's bottom-right corner, and the dialog's close button gets room */
-.gs-flow > .expand-btn { top: auto; bottom: 12px; }
+/* (above a pair of screenshots, the media column has no gap of its own) */
+.project-content-media > .expand-btn { margin-bottom: 12px; }
+/* (beside the light/dark switch, to its left, in the row above the board, when the switch is in that row: narrow screens
+   here, and in the case study's frames, media/only-theme.css. Both share the row's right-hand cell: 72px = the switch's
+   60px and a 12px gap. Where Expand is hidden, the cell is just the switch's width again) */
+@media (max-width: 1000px) {
+  .panel:has(> .mode-switch) > .expand-btn { grid-column: 2; grid-row: 1; margin: 0 72px 0 0; }
+}
 .gs-flow { position: relative; }
 .expand-slot .gs-panel .cx-label-row { padding-right: 44px; }
 
@@ -1478,10 +1487,14 @@ footer .links a:hover { color: var(--primary-ink); }
 .expand-pair figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .expand-pair figure p { font-size: 14px; color: var(--ink-55); }
 .expand-pair figure p b { color: var(--ink-100); }
-/* (the pair's one Expand sits on the right-hand screenshot's corner, not over the gap) */
-.figure-grid[data-expand-pair] { position: relative; }
 /* (with no tabs above the screens, the dialog's Close needs its own row) */
 .expand-pair:not(:has(.mess-tabs)) { padding-top: 64px; }
+/* (with tabs, they stop short of the Close, which sits at the dialog's top right: stacked full width on phones, they
+   ran under it. 28px = Close's 32px and its 12px inset, plus 8px, less the pair's 24px padding) */
+.expand-pair .mess-tabs { max-width: calc(100% - 28px); }
+/* (a board, recording or picture gets a row above it for the Close too, so Close never covers it. Phones open boards
+   full screen to zoom, with Close fixed over the dark surround instead) */
+.expand-dialog:not(.is-zoom) .expand-slot:not(:has(> .expand-pair)) { padding-top: 56px; }
 .expand-pair img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--border); }
 .expand-pair-cap { grid-column: 1 / -1; font-size: 15px; color: var(--ink-80); }
 @media (max-width: 640px) { .expand-pair-body { grid-template-columns: 1fr; } }
@@ -1493,8 +1506,6 @@ footer .links a:hover { color: var(--primary-ink); }
 .expand-close svg { width: 16px; height: 16px; }
 .expand-close:focus-visible { outline: 2px solid #206CFD; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .expand-dialog[open] { animation: none; } .expand-btn { transition: none; } }
-/* (the analyst's recording's Expand is on its figure, over the recording's top-right corner) */
-figure:has(> .figure-media.session) { position: relative; }
 /* Phones: a board opened with Expand fills the screen and zooms (initExpandZoom). The board can be wider and taller
    than the screen; auto margins centre it while it's smaller and let it scroll from its edge once it's bigger. */
 .expand-dialog.is-zoom {
@@ -2098,11 +2109,20 @@ html[data-intro] .intro {
 .proto { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: #F4F6FA; box-shadow: 0 0 0 1px var(--border); }
 .proto iframe { border: 0; display: block; }
 .proto iframe.scaled-frame { position: absolute; left: 0; top: 0; width: 1456px; max-width: none; transform-origin: 0 0; }
-/* Expand: opens the live prototype large over the page, still interactive. A spacer holds its place. */
-.proto-expand { position: absolute; right: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(28, 26, 24, .72); color: #fff; font: 500 12px var(--font-sans); cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: .85; transition: opacity .2s; }
+/* Expand: opens the live prototype large over the page, still interactive. A spacer holds its place. It's in a row
+   above the prototype, on the right (the media column's gap spaces it), like every other Expand. */
+.proto-expand { position: relative; z-index: 2; display: flex; flex: none; width: max-content; margin-left: auto; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(28, 26, 24, .72); color: #fff; font: 500 12px var(--font-sans); cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: .85; transition: opacity .2s; }
 .proto-expand:hover, .proto-expand:focus-visible { opacity: 1; }
 .proto-expand:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .proto-expand svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* (the Expand itself is the icon alone, round, like the boards' Expand; Close keeps its word) */
+.proto-expand:not(.proto-close) { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+.proto-expand:not(.proto-close) svg { width: 16px; height: 16px; stroke-width: 1.5; }
+/* (every Expand, the boards' and the prototypes', is 44px to tap on phones) */
+@media (max-width: 640px) {
+  :is(.expand-btn, .proto-expand:not(.proto-close)) { width: 44px; height: 44px; }
+  :is(.expand-btn, .proto-expand:not(.proto-close)) svg { width: 18px; height: 18px; }
+}
 .proto.is-open { position: fixed; z-index: 1001; left: 50%; top: calc(50% + 16px); translate: -50% -50%; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .5); }
 .proto-hint { position: fixed; z-index: 1002; margin: 0; color: rgba(255, 255, 255, .9); font: 500 13px/1.4 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proto-step { position: fixed; z-index: 1002; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #1F2A44; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); transition: transform .15s; }
@@ -2656,12 +2676,11 @@ a.fun-tile:hover .fun-logo { transform: translateY(-4px) rotate(-3deg) scale(1.0
   .pt-bar span::before { font-size: 12px; }
 }
 
-/* Phones: Guided Setup. The step tabs stay on one line and scroll sideways, and the hint clears the expand button */
+/* Phones: Guided Setup. The step tabs stay on one line and scroll sideways */
 @media (max-width: 640px) {
   .cx-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .cx-tabs::-webkit-scrollbar { display: none; }
   .cx-tabs button { flex: none; white-space: nowrap; font-size: 12.5px; padding: 3px 7px; }
-  .gs-panel .gs-hint { padding-right: 48px; }
 }
 
 /* Tablets (no sidebar yet): project sections use the full width, up to 720px, instead of the desktop's 6-of-8 measure */
@@ -2850,11 +2869,13 @@ body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, sys
 .on-touch { display: none; }
 @media (hover: none), (max-width: 640px) { .on-mouse { display: none; } .on-touch { display: inline; } }
 
-/* Phones: the drawn boards (Hive audit, explored colours, type scales, palette, tokens, spacing, effects, Figma's
-   variables) stack their cards in one column at the product's own size (1em = 16px), instead of shrinking whole to
-   ~3-6px type. Their labels, hex codes and notes don't go below 12px. Only the two tables that can't stack, every
-   button variant and the type ramp, keep their layout and scroll sideways. Type specimens keep their real sizes. */
-@media (max-width: 640px) {
+/* Phones, and parts in the case study laid out up to 760px wide (every part on a laptop is 688px; only.js applies this
+   one block at the width a part is laid out at): the drawn boards (Hive audit, explored colours, type scales, palette, tokens,
+   spacing, effects, Figma's variables, the component boards' hints, Mensio's emails) stack their cards in one column at
+   the product's own size (1em = 16px), instead of shrinking whole to ~3-6px type. Their labels, hex codes and notes
+   don't go below 12px. Only the two tables that can't stack, every button variant and the type ramp, keep their layout
+   and scroll sideways. Type specimens keep their real sizes. */
+@media (max-width: 760px) {
   .hs-board, .sc-board, .fb-board, .vp-board, .explore-panel .fb-board { font-size: 16px; }
   .cb .fb-board :is(.cb-hint, .cb-tag, .bv-col) { font-size: 12px; }
 
@@ -2912,7 +2933,7 @@ body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, sys
   .vp-side .vp-h { display: none; }
   .vp-cols, .vp-groups { flex-direction: row; }
   .vp-item { width: auto; white-space: nowrap; }
-  .vp-board :is(.vp-stat span, .vp-stat small, .vp-play, .vp-h, .vp-item, .vp-title, .vp-search, .vp-head, .vp-name b, .vp-name small, .vp-chip, .vp-empty) { font-size: 12px; }
+  .vp-board :is(.vp-stat span, .vp-stat small, .vp-play, .vp-h, .vp-item, .vp-title, .vp-search, .vp-head, .vp-name b, .vp-name small, .vp-chip, .vp-empty, .vp-meta) { font-size: 12px; }
   .vp-detail { left: 0.75em; width: auto; }
   .vp-row { min-width: 32em; }
   .vp-chip { overflow: visible; }
@@ -2922,16 +2943,14 @@ body[data-title="Deploy"] .panel-card { --font-sans: "Inter", ui-sans-serif, sys
   .mail { font-size: 14px; }
   .mail .mail-chip { font-size: 12px; }
   .session-cap { font-size: 12px; }
+}
 
-  /* Expand opens a large view, which on a phone is no bigger than the board already is: the boards and emails go without */
-  :is(.panel-card.hs, .panel-card.sc, .panel-card.fb, .panel-card.cx, .panel-card.tx, .panel-card.vp, .mail-board) > .expand-btn,
+/* Phones */
+@media (max-width: 640px) {
+  /* Expand opens a large view, which on a phone is no bigger than the board already is: the boards and emails go without
+     (the flow variations, Guided Setup, the analyst's recording and the case page's pair keep theirs) */
+  .expand-btn:has(~ :is(.panel-card.hs, .panel-card.sc, .panel-card.fb, .panel-card.cx, .panel-card.tx, .panel-card.vp, .mail-board)),
   .foundation-row .expand-btn { display: none; }
-  /* (the flow variations keep theirs, on its own row above the tabs) */
-  .panel.explore-panel.mess.expandable { padding-top: 46px; }
-  .panel.explore-panel.mess.expandable > .expand-btn { top: 8px; }
-  /* (the analyst's recording keeps its Expand, which opens full screen to zoom in: on a row above the recording) */
-  figure:has(> .figure-media.session) { padding-top: 40px; }
-  figure:has(> .figure-media.session) > .expand-btn { top: 0; right: 0; }
 
   /* The analyst notes' board is the same height in both views on a phone: no height animation, so its height is
      settled the moment its width changes (and the phone heights measured for its frame are the real ones) */

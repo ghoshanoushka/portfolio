@@ -1156,6 +1156,7 @@ function initButtonMatrix() {
 }
 
 // Sun/moon switch beside each component board (above it on narrow screens), the semantic colors board and the color palette. Dark uses the Dark mode of the Color Tokens library.
+// It goes before the board in the page's order, so Tab reaches it before the board, as it's seen above it.
 function initModeToggle() {
   const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
   const MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
@@ -1169,7 +1170,7 @@ function initModeToggle() {
     btn.setAttribute("aria-checked", "false");
     btn.setAttribute("aria-label", "Dark mode");
     btn.innerHTML = `${svg(SUN, "ms-track ms-sun")}${svg(MOON, "ms-track ms-moon")}<span class="ms-thumb">${svg(SUN, "ms-sun")}${svg(MOON, "ms-moon")}</span>`;
-    panel.append(btn);
+    [...panel.children].find((c) => c.contains(card)).before(btn);
     btn.addEventListener("click", () => {
       const dark = card.dataset.mode !== "dark";
       card.dataset.mode = dark ? "dark" : "light";
@@ -1348,8 +1349,9 @@ function initExpand() {
   const boards = [...new Set([...foundations, ...EXPAND_BOARDS.flatMap((sel) => [...document.querySelectorAll(sel)])])];
   const shots = EXPAND_SHOTS.flatMap((sel) => [...document.querySelectorAll(sel)]);
   if (!boards.length && !shots.length && !document.querySelector(".mess, [data-expand-pair]")) return;
-  // (Lucide maximize-2, as on every Expand: prototypes, boards, playground videos)
-  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';
+  // (Lucide maximize-2 from lucide-static, at 1.5px, as on the prototypes' Expand. The button is the icon alone; its
+  // aria-label and tooltip name it)
+  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';
   const dialog = document.createElement("dialog");
   dialog.className = "expand-dialog";
   dialog.innerHTML = `<button type="button" class="expand-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.x}</svg></button><div class="expand-slot"></div>`;
@@ -1371,11 +1373,16 @@ function initExpand() {
     btn.type = "button";
     btn.className = "expand-btn";
     btn.setAttribute("aria-label", `Expand ${name}`);
-    btn.innerHTML = `${EXPAND}Expand`;
+    btn.title = "Expand";
+    btn.innerHTML = EXPAND;
     el.classList.add("expandable");
-    // (Guided Setup's tabs sit top right, so its button sits in the screen's own bottom-right corner; the analyst's
-    // recording's sits on its figure, so on phones it can have a row above the recording instead of covering it)
-    (el.matches(".gs-panel") && el.querySelector(".gs-flow") || el.matches(".session") && el.closest("figure") || el).append(btn);
+    // The button is in a row of its own above what it opens, on the right, so it never covers the asset: Guided
+    // Setup's above its screen (under the step tabs), the flow variations' above their tabs, everything else above
+    // the board, recording or pair of screens. It comes before the asset in the page's order too, so Tab reaches it
+    // first, and before a light/dark switch that shares its row, which is drawn to its right.
+    const asset = el.matches(".gs-panel") ? el.querySelector(".gs-flow") : el.matches(".mess") ? el.firstElementChild : el;
+    const sw = asset.previousElementSibling;
+    (sw?.matches(".mode-switch") ? sw : asset).before(btn);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (dialog.open) dialog.close();
@@ -1390,9 +1397,10 @@ function initExpand() {
   boards.forEach((card) => addButton(card, () => {
     placeholder = document.createElement("div");
     placeholder.style.height = `${card.offsetHeight}px`;
-    // Fit the whole board on screen: as wide as possible without being taller than the window.
+    // Fit the whole board on screen: as wide as possible without being taller than the window (less the row the
+    // dialog's Close has above the board, styles.css).
     const ratio = card.offsetWidth / card.offsetHeight;
-    dialog.style.width = `${Math.min(1280, innerWidth - 48, (innerHeight - 64) * ratio)}px`;
+    dialog.style.width = `${Math.min(1280, innerWidth - 48, (innerHeight - 64 - 56) * ratio)}px`;
     card.replaceWith(placeholder);
     slot.append(card);
     // (on a phone that's no bigger than the page, so the board opens full screen and zooms instead)
@@ -1431,6 +1439,8 @@ function initExpand() {
     show(Math.max(0, pageTabs.findIndex((t) => t.getAttribute("aria-selected") === "true")));
     dialog.style.width = `${Math.min(1440, innerWidth - 48)}px`;
     slot.append(view);
+    // (on a phone it opens full screen and zooms, as the boards do)
+    if (PHONE.matches) zoom.start(view);
   }, "both screens"));
   // A before/after pair of screenshots (data-expand-pair): one Expand opens both, side by side, with their captions.
   document.querySelectorAll("[data-expand-pair]").forEach((grid) => addButton(grid, () => {
@@ -2411,14 +2421,15 @@ initWheelPassThrough();
 // the prototype on the view that's showing (the autoplaying cases clip opens as the plain, clickable table).
 // Esc, Close or a click on the backdrop shuts it.
 function initProtoExpand() {
-  const ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';   // (Lucide maximize-2)
+  const ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>';   // (Lucide maximize-2; the button is the icon alone)
   const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';   // (Lucide x)
   document.querySelectorAll(".proto").forEach((box) => {
     const frame = box.querySelector("iframe");
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "proto-expand";
-    btn.innerHTML = `${ICON_OPEN}Expand`; btn.setAttribute("aria-label", "Open the prototype larger");
-    box.append(btn);
+    btn.innerHTML = ICON_OPEN; btn.setAttribute("aria-label", `Expand ${frame.title}`); btn.title = "Expand";
+    // (in a row above the prototype, on the right, so it doesn't cover the app's header)
+    box.before(btn);
     btn.addEventListener("click", () => {
       const url = new URL(frame.src, location.href);
       if (url.searchParams.get("v") === "cases-demo") url.searchParams.set("v", "cases");
