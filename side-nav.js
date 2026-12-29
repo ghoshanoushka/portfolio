@@ -651,7 +651,7 @@ new MutationObserver(() => {
 (() => {
   const WORKER = "https://valentino.anoushka.workers.dev";
   const WORK = ["mensio", "deploy-design-system", "denials"];   // (AutoML is off the site for now: data.py HIDDEN)
-  const PLAY = ["ctrlz", "bumpy", "coverflow", "somnia", "candle", "portfolio", "tower", "floe"];
+  const PLAY = ["ctrlz", "bumpy", "coverflow", "somnia", "candle", "portfolio", "tower", "floe", "wishes"];
   const history = [];
   const link = (href) => {
     const slug = href.match(/^(?:\.\.\/|\/)?projects\/([a-z0-9-]+)\.html/)?.[1];
@@ -977,7 +977,7 @@ html:has([data-modal-scroll][role="dialog"]) [data-pf-name]{visibility:hidden}
 (() => {
   const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
   const path = () => location.pathname.replace(/\/$/, "");
-  const PLAY = { coverflow: "Coverflow", floe: "Floe", tower: "The Tower", ctrlz: "ctrl z", candle: "Candle onboarding", somnia: "Somnia", bumpy: "Bumpy AI" };
+  const PLAY = { coverflow: "Coverflow", wishes: "A little box of wishes", floe: "Floe", tower: "The Tower", ctrlz: "ctrl z", candle: "Candle onboarding", somnia: "Somnia", bumpy: "Bumpy AI" };
 
   // Blog (computers: on phones it's a tab)
   const blogFront = () => {
